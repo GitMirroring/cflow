@@ -16,14 +16,13 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
-AC_PREREQ(2.64)
-AC_INIT([GNU cflow], [1.7], [bug-cflow@gnu.org],
-        [cflow],
+AC_PREREQ([2.71])
+AC_INIT([GNU cflow],[1.7],[bug-cflow@gnu.org],[cflow],
 	[http://www.gnu.org/software/cflow])
 AC_CONFIG_SRCDIR([src/cflow.h])
 AC_CONFIG_AUX_DIR([build-aux])
-AM_INIT_AUTOMAKE([1.15 gnits tar-ustar dist-bzip2 dist-xz std-options silent-rules subdir-objects])
-AC_CONFIG_HEADER([config.h])
+AM_INIT_AUTOMAKE([1.16.5 gnits tar-ustar dist-bzip2 dist-xz std-options silent-rules subdir-objects])
+AC_CONFIG_HEADERS([config.h])
 
 # Enable silent rules by default:
 AM_SILENT_RULES([yes])
@@ -32,16 +31,11 @@ gl_EARLY
 
 # Checks for programs.
 AC_PROG_CC
-AC_PROG_LEX
+AC_PROG_LEX([noyywrap])
 AC_PROG_RANLIB
-
-# Checks for header files.
-AC_HEADER_STDC
-AC_CHECK_HEADERS([stdlib.h string.h unistd.h locale.h])
 
 # Checks for library functions.
 AC_FUNC_ERROR_AT_LINE
-AC_CHECK_FUNCS([memmove memset strdup strerror strtol setlocale])
 
 gl_INIT
 MU_DEBUG_MODE
@@ -57,7 +51,7 @@ AC_SUBST(lisp_LISP)
 # Gettext.
 AM_ICONV
 AM_GNU_GETTEXT([external], [need-formatstring-macros])
-AM_GNU_GETTEXT_VERSION(0.17)
+AM_GNU_GETTEXT_VERSION(0.19)
 
 IMPRIMATUR_INIT(doc/imprimatur)
 
@@ -71,6 +65,6 @@ AC_CONFIG_FILES([
  gnu/Makefile
  src/Makefile
  elisp/Makefile
- po/Makefile.in 
+ po/Makefile.in
  doc/Makefile])
 AC_OUTPUT
