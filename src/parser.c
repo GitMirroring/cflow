@@ -719,6 +719,10 @@ parse_function_declaration(Ident *ident, int parm)
 int
 fake_struct(Ident *ident)
 {
+     while (tok.type == QUALIFIER &&
+	    (strcmp(tok.token, "const") == 0 ||
+	     strcmp(tok.token, "volatile") == 0))
+	  nexttoken();
      ident->type_end = -1;
      if (tok.type == STRUCT) {
 	  if (nexttoken() == IDENTIFIER) {
