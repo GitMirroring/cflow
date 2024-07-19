@@ -27,10 +27,9 @@ AC_CONFIG_HEADERS([config.h])
 # Enable silent rules by default:
 AM_SILENT_RULES([yes])
 
-gl_EARLY
-
 # Checks for programs.
 AC_PROG_CC
+gl_EARLY
 AC_PROG_LEX([noyywrap])
 AC_PROG_RANLIB
 
