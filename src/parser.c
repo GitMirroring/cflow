@@ -783,8 +783,8 @@ parse_variable_declaration(Ident *ident, int parm)
      default:
 	  if (verbose) 
 	       file_error(_("expected `;'"), &tok);
-	  /* FIXME: should putback() here */
-	  /* FALLTHRU */
+	  /* FIXME: should putback() here? */
+	  break;
      case ';':
 	  break;
      case ',':
@@ -795,11 +795,24 @@ parse_variable_declaration(Ident *ident, int parm)
 	  goto again;
      case '=':
 	  nexttoken();
-	  if (tok.type == LBRACE || tok.type == LBRACE0)
+	  switch (tok.type) {
+	  case LBRACE:
+	  case LBRACE0:
 	       initializer_list();
-	  else
+	       goto select;
+
+	  case RBRACE:
+	  case RBRACE0:
+	       if (verbose)
+		    file_error(_("expected expression"), &tok);
+	       break;
+
+	  default:
 	       expression();
-	  goto select;
+	       goto select;
+	  }
+	  break;
+
      case LBRACE0:
      case LBRACE:
 	  func_body();
