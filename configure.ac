@@ -17,7 +17,7 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 
 AC_PREREQ([2.71])
-AC_INIT([GNU cflow],[1.7],[bug-cflow@gnu.org],[cflow],
+AC_INIT([GNU cflow],[1.7.90],[bug-cflow@gnu.org],[cflow],
 	[http://www.gnu.org/software/cflow])
 AC_CONFIG_SRCDIR([src/cflow.h])
 AC_CONFIG_AUX_DIR([build-aux])
