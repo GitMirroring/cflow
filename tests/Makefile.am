@@ -56,6 +56,7 @@ TESTSUITE_AT = \
  multi.at\
  nfarg.at\
  nfparg.at\
+ num.at\
  parm.at\
  pwrapper.at\
  recurse.at\

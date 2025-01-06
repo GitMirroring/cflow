@@ -49,6 +49,7 @@ ONUMBER (0[0-7]*)
 HNUMBER (0[xX][0-9a-fA-F]*)
 DNUMBER ([1-9][0-9]*)
 DIGITS  [0-9][0-9]*
+SIZESUF (([uU][lL]{0,2})|([lL]{1,2}[uU]?))
 IDENT [a-zA-Z_][a-zA-Z0-9_]*
 WS    [ \t\f\r]* 
 %%
@@ -122,15 +123,17 @@ enum                 {yylval.str = "enum"; return STRUCT;}
       */
 "..." |
 {IDENT}			return ident();
-{ONUMBER}               { obstack_grow(&string_stk, yytext, yyleng+1);
+({ONUMBER}|{HNUMBER}){SIZESUF}? {
+                          obstack_grow(&string_stk, yytext, yyleng+1);
 			  yylval.str = obstack_finish(&string_stk);
 			  return WORD;
-		      }
+                        }
+[+\-]?{DNUMBER}{SIZESUF}
 [+\-]?{DNUMBER}[^eE.]   { yyless(yyleng-1);
 			  obstack_grow(&string_stk, yytext, yyleng+1);
 			  yylval.str = obstack_finish(&string_stk);
 			  return WORD;}
-{HNUMBER} |               
+
 [+\-]?{DIGITS}?\.{DIGITS}([eE][+\-]?{DIGITS})? |
 [+\-]?{DIGITS}\.([eE][+\-]?{DIGITS})? {
     obstack_grow(&string_stk, yytext, yyleng+1);

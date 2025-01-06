@@ -75,6 +75,7 @@ m4_include([bartest.at])
 m4_include([decl01.at])
 m4_include([invalid.at])
 m4_include([memberof.at])
+m4_include([num.at])
 
 m4_include([struct.at])
 m4_include([typedef.at])
