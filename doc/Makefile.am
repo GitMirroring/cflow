@@ -34,7 +34,7 @@ imprimatur_INPUT=$(info_TEXINFOS) $(cflow_TEXINFOS)
 GENDOCS=$(srcdir)/gendocs.sh
 
 TEXI2DVI=texi2dvi -E
-TEXI2HTML=texi2html @IMPRIMATUR_MAKEINFOFLAGS@
+TEXI2HTML=$(MAKEINFO) --html @IMPRIMATUR_MAKEINFOFLAGS@
 
 # Make sure you set TEXINPUTS.
 # TEXINPUTS=/usr/share/texmf/pdftex/plain/misc/ is ok for most distributions
@@ -44,6 +44,6 @@ manual:
 	 MAKEINFO="$(MAKEINFO) $(AM_MAKEINFOFLAGS) $(MAKEINFOFLAGS)" \
 	 TEXI2DVI="$(TEXI2DVI) -t '@set DISTRIB' -t @finalout" \
 	 TEXI2HTML="$(TEXI2HTML)" \
-	 $(GENDOCS) --texi2html $(PACKAGE) '$(PACKAGE_NAME) manual'
+	 $(GENDOCS) $(PACKAGE) '$(PACKAGE_NAME) manual'
 
 manual-rebuild: clean-local manual
