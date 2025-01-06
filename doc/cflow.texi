@@ -938,7 +938,7 @@ Now, let's represent line elements by the following strings:
 
 @multitable @columnfractions 0.2 0.8
 @item start @tab @samp{::}
-@item 0     @tab @samp{  } (two spaces)
+@item 0     @tab @samp{@ @ } (two spaces)
 @item 1     @tab @samp{| } (a vertical bar and a space)
 @item end0  @tab @samp{+-}
 @item end1  @tab @samp{\-}
@@ -946,7 +946,7 @@ Now, let's represent line elements by the following strings:
 
 @cindex @option{--level-indent} string syntax
      The corresponding command line will be: @code{cflow --level
-begin=:: --level '0=  ' --level '1=| ' --level end0='+-' --level
+begin=:: --level '0=@ @ ' --level '1=| ' --level end0='+-' --level
 end1='\\-' foo.c}.  Notice escaping the backslash characters in
 @code{end1}: generally speaking, @var{string} in
 @option{--level-option} can contain usual @code{C} escape sequences,
@@ -972,7 +972,7 @@ used at the beginning of the string.
 @cindex @option{-T} introduced
      Thus, we obtained an @dfn{ASCII art} representation of the call
 tree.  GNU @command{cflow} provides a special option @option{--tree}
-(@option{-T}), which is a shortcut for @code{--level '0=  ' --level
+(@option{-T}), which is a shortcut for @code{--level '0=@ @ ' --level
 '1=| ' --level end0='+-' --level end1='\\-'}.  The following is an
 example of flow graph produced with this option.  The source file
 @file{wc.c} is a simple implementation of UNIX @command{wc} command,
