@@ -260,17 +260,18 @@
 
 ;; Font-lock stuff
 (defconst cflow-font-lock-keywords
-  `(("^\\s *[0-9]+" (0 'font-lock-constant-face))
-    ("\\(\\S +\\)()\\s +\\(<[^>]*>\\)"
+  `(("^ *[0-9]+" (0 'font-lock-constant-face))
+    ("\\([^ \t\n]+\\)() +\\(<[^>]*>\\)"
      (1 'font-lock-function-name-face)
      (2 'font-lock-type-face))
-    ("\\(\\S +\\)\\s +\\(<[^>]*>\\)"
+    ("\\([^ \t\n]+\\) +\\(<[^>]*>\\)"
      (1 'font-lock-variable-name-face)
      (2 'font-lock-type-face))
-    ("\\S +()$" (0 'font-lock-builtin-face))
-    ("(R):?$" (0 'font-lock-comment-face))
+    ("[^ \t\n]+()$" (0 'font-lock-builtin-face))
+    ("\\((R):?\\)\\(?: \\[see [0-9]+]\\)?$" (1 'font-lock-comment-face))
     ("(recursive: see [0-9]+)" (0 'font-lock-comment-face))
-    ("^[ \\t+-|\\]+" (0 'font-lock-keyword-face))))
+    ("\\[see [0-9]+]" (0 'font-lock-comment-face))
+    ("^[- \\t+|\\]+" (0 'font-lock-keyword-face))))
 
 ;;;###autoload
 (define-derived-mode cflow-mode nil "Cflow"
