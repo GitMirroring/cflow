@@ -518,6 +518,7 @@ yyparse()
 	       break;
 	  case EXTERN:
 	       identifier.storage = ExplicitExternStorage;
+	       nexttoken();
 	       parse_declaration(&identifier, 0);
 	       break;
 	  case STATIC:
@@ -748,6 +749,10 @@ parse_variable_declaration(Ident *ident, int parm)
      
      mark(sp);
      ident->type_end = -1;
+
+     while (tok.type == QUALIFIER)
+	  nexttoken();
+
      if (tok.type == STRUCT || tok.type == UNION) {
 	  if (nexttoken() == IDENTIFIER) {
 	       ident->type_end = curs;
@@ -952,16 +957,72 @@ dcl(Ident *idptr)
 }
 
 int
+getident(Ident *idptr, int **parm_ptr)
+{
+     Stackpos pos;
+     int bc = 0;
+
+     mark(pos);
+     do {
+	  ++bc;
+	  if (nexttoken() == 0) {
+	       if (verbose)
+		    file_error(_("unexpected end of file"), NULL);
+	       return -1;
+	  }
+     } while (tok.type == '(');
+
+     if (tok.type == IDENTIFIER) {
+	  char *name = tok.token;
+	  int line = tok.line;
+
+	  while (bc > 0) {
+	       if (nexttoken() == 0) {
+		    if (verbose)
+			 file_error(_("unexpected end of file"), NULL);
+		    return -1;
+	       }
+	       if (tok.type == ')')
+		    --bc;
+	       else
+		    break;
+	  }
+
+	  if (bc == 0) {
+	       if (idptr) {
+		    idptr->name = name;
+		    idptr->line = line;
+		    *parm_ptr = &idptr->parmcnt;
+	       }
+	       return 0;
+	  }
+     }
+     restore(pos);
+     return 1;
+}
+
+int
 dirdcl(Ident *idptr)
 {
      int wrapper = 0;
      int *parm_ptr = NULL;
-     
+     int rc;
+
      if (tok.type == '(') {
-	  dcl(idptr);
-	  if (tok.type != ')' && verbose) {
-	       file_error(_("expected `)'"), &tok);
+	  switch (getident(idptr, &parm_ptr)) {
+	  case 0:
+	       break;
+
+	  case -1:
 	       return 1;
+
+	  case 1:
+	       dcl(idptr);
+	       if (tok.type != ')' && verbose) {
+		    file_error(_("expected `)'"), &tok);
+		    return 1;
+	       }
+	       break;
 	  }
      } else if (tok.type == IDENTIFIER) {
 	  if (idptr) {
@@ -970,7 +1031,7 @@ dirdcl(Ident *idptr)
 	       parm_ptr = &idptr->parmcnt;
 	  }
      }
-     
+
      if (nexttoken() == PARM_WRAPPER) {
 	  wrapper = 1;
 	  nexttoken(); /* read '(' */
@@ -978,7 +1039,7 @@ dirdcl(Ident *idptr)
 	  putback();
 
      while (nexttoken() == '[' || tok.type == '(') {
-	  if (tok.type == '[') 
+	  if (tok.type == '[')
 	       skip_to(']');
 	  else {
 	       maybe_parm_list(parm_ptr);
@@ -996,7 +1057,7 @@ dirdcl(Ident *idptr)
 	       file_error(_("unexpected end of file in function declaration"),
 			  NULL);
      }
-     
+
      return 0;
 }
 
