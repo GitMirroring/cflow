@@ -12,4 +12,6 @@
 --symbol __asm__:wrapper
 --symbol __nonnull:wrapper
 --symbol __wur:wrapper
-	   
+--symbol _Bool:type
+--symbol _Noreturn:qualifier
+--symbol __asm:wrapper
