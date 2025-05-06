@@ -74,6 +74,10 @@
     map)
   "Keymap used in Cflow mode.")
 
+(defun cflow--goto-line (n)
+  (goto-char (point-min))
+  (forward-line (1- n)))
+
 ;; Find the function under cursor.
 ;; Switch to the proper buffer and go to the function header
 (defun cflow-find-function ()
@@ -82,8 +86,7 @@
     (cond
      (lst
       (switch-to-buffer (find-file-noselect (car lst)))
-      (with-suppressed-warnings ((interactive-only goto-line))
-        (goto-line (car (cdr lst)))))
+      (cflow--goto-line (car (cdr lst))))
      (t
       (error "No source/line information for this function.")))))
 
@@ -120,8 +123,7 @@
     (cond
      ((> num 0)
       (push-mark)
-      (with-suppressed-warnings ((interactive-only goto-line))
-        (goto-line num)))
+      (cflow--goto-line num))
      (t
       (error "Not a recursive call")))))
 
@@ -151,8 +153,7 @@
 		  t))))
       (cond
        ((null pos)
-	(with-suppressed-warnings ((interactive-only goto-line))
-	  (goto-line cflow-recursion-root-line))
+	(cflow--goto-line cflow-recursion-root-line)
 	(error "No more calls."))
        (t
 	(push-mark)
@@ -174,8 +175,7 @@
     (cond
      ((> num 0)
       (push-mark)
-      (with-suppressed-warnings ((interactive-only goto-line))
-        (goto-line num)))
+      (cflow--goto-line num))
      (t
       (error "Not expandable")))))
 
@@ -210,9 +210,7 @@
 	       (beginning-of-line)
 	       (cond
 		((looking-at "^\\( +\\)\\S-")
-		 (let ((indent (- (match-end 1) (match-beginning 1)))
-		       ;; (rx (format "^%s\\S-" (match-string 0)))
-		       )
+		 (let ((indent (- (match-end 1) (match-beginning 1))))
 		   (let ((pos nil)
 			 (stop (if (> advance 0) 'eobp 'bobp)))
 		     (while (not pos)
