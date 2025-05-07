@@ -867,6 +867,14 @@ to run another preprocessor command, specify it as an argument to the
 option, after an equal sign.  For example, @command{cflow --cpp='cc
 -E'} will run the @code{C} compiler as a preprocessor.
 
+@cindex preprocessor options
+     Most projects pass some preprocessor options (@option{-I} or
+@option{-D}) to C compiler command line.  @command{Cflow} supports
+them as well.  If any of these options appears in the command line,
+preprocessing is silently enabled, even if @option{--cpp} is not used
+explicitly.  This facilitates the use of @command{cflow} in
+Makefiles, as shown in @ref{Makefiles}.
+
 @node ASCII Tree
 @chapter Using ASCII Art to Produce Flow Graphs.
 @cindex @option{--level-indent} option introduced.
@@ -1284,14 +1292,14 @@ consisting of characters, specifying what class of symbols to
 include in the output.  Valid @var{spec} symbols are:
 
 @table @asis
-@item -
+@item - (dash)
 @itemx ^
      Exclude symbols denoted by the following letters.
 
 @item +
      Include symbols denoted by the following letters (default).
 
-@item _
+@item _ (underscore)
      Symbols whose names begin with an underscore.
 
 @item s
