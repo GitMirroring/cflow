@@ -1006,7 +1006,6 @@ dirdcl(Ident *idptr)
 {
      int wrapper = 0;
      int *parm_ptr = NULL;
-     int rc;
 
      if (tok.type == '(') {
 	  switch (getident(idptr, &parm_ptr)) {

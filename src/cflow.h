@@ -202,7 +202,7 @@ void delete_autos(int level);
 void delete_statics(void);
 void delete_parms(int level);
 void move_parms(int level);
-size_t collect_symbols(Symbol ***, int (*sel)(), size_t rescnt);
+size_t collect_symbols(Symbol ***, int (*sel)(Symbol *p), size_t rescnt);
 size_t collect_functions(Symbol ***return_sym);
 struct linked_list *linked_list_create(linked_list_free_data_fp fun);
 void linked_list_destroy(struct linked_list **plist);
