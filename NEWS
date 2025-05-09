@@ -1,13 +1,35 @@
-GNU cflow NEWS -- history of user-visible changes. 2025-05-06
+GNU cflow NEWS -- history of user-visible changes. 2025-05-09
 See the end of file for copying conditions.
 
 Please send cflow bug reports to <bug-cflow@gnu.org>.
 
 Version 1.7.90 (git)
 
-* Bugfixes
+* Configuration system rewritten
+
+Cflow is shipped with a set of "profiles", providing defaults for
+different standards of the C language.  For example, to enable support
+for gcc extensions it suffices to load the "gcc" profile:
+
+  cflow --profile=gcc
+
+Users can define their own profiles and place them in a well-known
+disk locations for further use with the --profile option.
+
+Site-wide or user-specific settings can be stored in the default
+profile, which is always loaded.
+
+Two more options are provided for managing profiles: --prepend-path
+modifies the profile search path and -q disables the use of the
+default profile.
+
+The configuration system used in previous versions (via the
+CFLOW_OPTIONS and CFLOWRC environment variables) is considered
+deprecated, but is still supported for backward compatibility.
 
 * cflow-mode improved.
+
+* Bugfixes
 
 
 Version 1.7, 2021-12-30

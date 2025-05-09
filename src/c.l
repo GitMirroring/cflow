@@ -288,7 +288,7 @@ set_preprocessor(const char *arg)
 }
 
 void
-pp_option(const char *arg)
+pp_option(int opt, const char *arg)
 {
      if (!opt_stack) {
 	  if (!pp_bin)
@@ -297,6 +297,8 @@ pp_option(const char *arg)
 	  obstack_init(opt_stack);
      }
      obstack_1grow(opt_stack, ' ');
+     obstack_1grow(opt_stack, '-');
+     obstack_1grow(opt_stack, opt);
      obstack_grow(opt_stack, arg, strlen (arg));
 }
 

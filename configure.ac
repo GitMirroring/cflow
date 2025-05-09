@@ -1,5 +1,5 @@
-# This file is part of GNU cflow
-# Copyright (C) 2005-2022 Free Software Foundation, Inc.
+# This file is part of GNU cflow                           -*- autoconf -*-
+# Copyright (C) 2005-2025 Free Software Foundation, Inc.
 #
 # Written by Sergey Poznyakoff
 #
@@ -21,6 +21,7 @@ AC_INIT([GNU cflow],[1.7.90],[bug-cflow@gnu.org],[cflow],
 	[http://www.gnu.org/software/cflow])
 AC_CONFIG_SRCDIR([src/cflow.h])
 AC_CONFIG_AUX_DIR([build-aux])
+AC_CONFIG_MACRO_DIRS([m4 doc/imprimatur])
 AM_INIT_AUTOMAKE([1.16.5 gnits tar-ustar dist-bzip2 dist-xz std-options silent-rules subdir-objects])
 AC_CONFIG_HEADERS([config.h])
 
@@ -41,11 +42,6 @@ MU_DEBUG_MODE
 
 ### Check for Emacs site-lisp directory
 AM_PATH_LISPDIR
-
-if test "$EMACS" != "no"; then
-	lisp_LISP='$(LISPSRC)'
-fi
-AC_SUBST(lisp_LISP)
 
 # Gettext.
 AM_ICONV

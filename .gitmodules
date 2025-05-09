@@ -7,3 +7,6 @@
 [submodule "wordsplit"]
 	path = src/wordsplit
 	url = git://git.gnu.org.ua/wordsplit.git
+[submodule "src/parseopt"]
+	path = src/parseopt
+	url = git://git.gnu.org.ua/parseopt.git

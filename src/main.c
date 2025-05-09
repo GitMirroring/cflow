@@ -1,11 +1,11 @@
 /* This file is part of GNU cflow
    Copyright (C) 1997-2025 Sergey Poznyakoff
- 
+
    GNU cflow is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
    the Free Software Foundation; either version 3 of the License, or
    (at your option) any later version.
- 
+
    GNU cflow is distributed in the hope that it will be useful,
    but WITHOUT ANY WARRANTY; without even the implied warranty of
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -15,163 +15,17 @@
    along with this program.  If not, see <http://www.gnu.org/licenses/>. */
 
 #include <cflow.h>
-#include <argp.h>
-#include <argp-version-etc.h>
 #include <progname.h>
 #include <stdarg.h>
+#include <ctype.h>
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <pwd.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <wordsplit.h>
+#include <parseopt.h>
 #include <parser.h>
-#include <version-etc.h>
-
-static char doc[] = N_("generate a program flowgraph");
-const char *program_authors[] = {
-     "Sergey Poznyakoff",
-     NULL
-};
-
-enum option_code {
-     OPT_LEVEL_INDENT = 256,
-     OPT_DEBUG,
-     OPT_PREPROCESS,
-     OPT_NO_PREPROCESS,
-     OPT_EMACS,
-     OPT_NO_USE_INDENTATION,
-     OPT_NO_ANSI,
-     OPT_NO_TREE,
-     OPT_NO_BRIEF,
-     OPT_NO_EMACS,
-     OPT_NO_MAIN,
-     OPT_NO_VERBOSE,
-     OPT_NO_NUMBER,
-     OPT_NO_PRINT_LEVEL,
-     OPT_NO_REVERSE,
-     OPT_OMIT_ARGUMENTS,
-     OPT_NO_OMIT_ARGUMENTS,
-     OPT_OMIT_SYMBOL_NAMES,
-     OPT_NO_OMIT_SYMBOL_NAMES,
-     OPT_TARGET,
-};
-
-static struct argp_option options[] = {
-#define GROUP_ID 0
-     { NULL, 0, NULL, 0,
-       N_("General options:"), GROUP_ID },
-     { "depth", 'd', N_("NUMBER"), 0,
-       N_("set the depth at which the flowgraph is cut off"), GROUP_ID+1 },
-     { "include", 'i', N_("CLASSES"), 0,
-       N_("include specified classes of symbols (see below); prepend CLASSES with ^ or - to exclude them from the output"), GROUP_ID+1 },
-     { "format", 'f', N_("NAME"), 0,
-       N_("use given output format NAME; valid names are `gnu' (default), `posix', and `dot'"),
-       GROUP_ID+1 },
-     { "reverse", 'r', NULL, 0,
-       N_("print reverse call tree"), GROUP_ID+1 },
-     { "xref", 'x', NULL, 0,
-       N_("produce cross-reference listing only"), GROUP_ID+1 },
-     { "output", 'o', N_("FILE"), 0,
-       N_("set output file name (default -, meaning stdout)"),
-       GROUP_ID+1 },
-
-     { NULL, 0, NULL, 0, N_("Symbol classes for --include argument"), GROUP_ID+2 },
-     {"  x", 0, NULL, OPTION_DOC|OPTION_NO_TRANS,
-      N_("all data symbols, both external and static"), GROUP_ID+3 },
-     {"  _",  0, NULL, OPTION_DOC|OPTION_NO_TRANS,
-      N_("symbols whose names begin with an underscore"), GROUP_ID+3 },
-     {"  s",  0, NULL, OPTION_DOC|OPTION_NO_TRANS,
-      N_("static symbols"), GROUP_ID+3 },
-     {"  t",  0, NULL, OPTION_DOC|OPTION_NO_TRANS,
-      N_("typedefs (for cross-references only)"), GROUP_ID+3 },
-
-     
-#undef GROUP_ID
-#define GROUP_ID 10     
-     { NULL, 0, NULL, 0,
-       N_("Parser control:"), GROUP_ID },
-     { "use-indentation", 'S', NULL, 0,
-       N_("rely on indentation"), GROUP_ID+1 },
-     { "no-use-indentation", OPT_NO_USE_INDENTATION, NULL, 0,
-       N_("don't rely on indentation (default)"), GROUP_ID+1 },
-     { "ansi", 'a', NULL, 0,
-       N_("accept only sources in ANSI C"), GROUP_ID+1 },
-     { "no-ansi", OPT_NO_ANSI, NULL, 0,
-       N_("accept both ANSI and K&R C (default)"), GROUP_ID+1 },
-     { "pushdown", 'p', N_("NUMBER"), 0,
-       N_("set initial token stack size to NUMBER"), GROUP_ID+1 },
-     { "symbol", 's', N_("SYMBOL:[=]TYPE"), 0,
-       /* TRANSLATORS: Don't translate type names. */
-       N_("register SYMBOL with given TYPE, or define an alias (if := is used); valid types are: keyword (or kw), modifier, qualifier, identifier, type, wrapper, or any unambiguous abbreviation thereof"), GROUP_ID+1 },
-     { "define", 'D', N_("NAME[=DEFN]"), 0,
-       N_("predefine NAME as a macro"), GROUP_ID+1 },
-     { "undefine", 'U', N_("NAME"), 0,
-       N_("cancel any previous definition of NAME"), GROUP_ID+1 },
-     { "include-dir", 'I', N_("DIR"), 0,
-       N_("add the directory DIR to the list of directories to be searched for header files"), GROUP_ID+1 },
-     { "preprocess", OPT_PREPROCESS, N_("COMMAND"), OPTION_ARG_OPTIONAL,
-       N_("run the specified preprocessor command"), GROUP_ID+1 },
-     { "cpp", 0, NULL, OPTION_ALIAS, NULL, GROUP_ID+1 },
-     { "no-preprocess", OPT_NO_PREPROCESS, NULL, 0,
-       N_("disable preprocessor"), GROUP_ID+1 },
-     { "no-cpp", 0, NULL, OPTION_ALIAS, NULL, GROUP_ID+1 },
-#undef GROUP_ID
-#define GROUP_ID 20          
-     { NULL, 0, NULL, 0,
-       N_("Output control:"), GROUP_ID },
-     { "all", 'A', NULL, 0,
-       N_("show all functions, not only those reachable from main"),
-       GROUP_ID+1 },
-     { "number", 'n', NULL, 0,
-       N_("print line numbers"), GROUP_ID+1 },
-     { "no-number", OPT_NO_NUMBER, NULL, 0,
-       N_("don't print line numbers (default)"), GROUP_ID+1 },
-     { "print-level", 'l', NULL, 0,
-       N_("print nesting level along with the call tree"), GROUP_ID+1 },
-     { "no-print-level", OPT_NO_PRINT_LEVEL, NULL, 0,
-       N_("don't print nesting levels (default)"), GROUP_ID+1 },
-     { "level-indent", OPT_LEVEL_INDENT, "ELEMENT", 0,
-       N_("control graph appearance; see [1] for details"), GROUP_ID+1 },//FIXME
-     { "tree", 'T', NULL, 0,
-       N_("draw ASCII art tree"), GROUP_ID+1 },
-     { "no-tree", OPT_NO_TREE, NULL, 0,
-       N_("don't draw ASCII art tree (default)"), GROUP_ID+1 },
-     { "brief", 'b', NULL, 0,
-       N_("brief output"), GROUP_ID+1 },
-     { "no-brief", OPT_NO_BRIEF, NULL, 0,
-       N_("full output (default)"), GROUP_ID+1 },
-     { "emacs", OPT_EMACS, NULL, 0,
-       N_("additionally format output for use with GNU Emacs"), GROUP_ID+1 },
-     { "no-emacs", OPT_NO_EMACS, NULL, 0,
-       N_("don't format output for Emacs (default)"), GROUP_ID+1 },
-     { "omit-arguments", OPT_OMIT_ARGUMENTS, NULL, 0,
-       N_("don't print argument lists in function declarations"), GROUP_ID+1 },
-     { "no-omit-arguments", OPT_NO_OMIT_ARGUMENTS, NULL, 0,
-       N_("print argument lists in function declarations (default)"), GROUP_ID+1 },
-     { "omit-symbol-names", OPT_OMIT_SYMBOL_NAMES, NULL, 0,
-       N_("don't print symbol names in declaration strings"), GROUP_ID+1 },
-     { "no-omit-symbol-names", OPT_NO_OMIT_SYMBOL_NAMES, NULL, 0,
-       N_("print symbol names in declaration strings (default)"), GROUP_ID+1 },
-     { "main", 'm', N_("NAME"), 0,
-       N_("start graph at this function; multiple options are allowed"),
-       GROUP_ID+1 },
-     { "start", 0, NULL, OPTION_ALIAS,
-       NULL,
-       GROUP_ID+1 },
-     { "no-main", OPT_NO_MAIN, NULL, 0,
-       N_("there's no main function; print graphs for all functions in the program") },
-     { "target", OPT_TARGET, N_("NAME"), 0,
-       N_("show only graphs leading from start symbols to this function; multiple options are allowed"),
-       GROUP_ID+1 },
-#undef GROUP_ID
-#define GROUP_ID 30                 
-     { NULL, 0, NULL, 0,
-       N_("Informational options:"), GROUP_ID },
-     { "verbose", 'v', NULL, 0,
-       N_("verbose error diagnostics"), GROUP_ID+1 },
-     { "no-verbose", OPT_NO_VERBOSE, NULL, 0,
-       N_("disable verbose diagnostics (default)"), GROUP_ID+1 },
-     { "debug", OPT_DEBUG, "NUMBER", OPTION_ARG_OPTIONAL,
-       N_("set debugging level"), GROUP_ID+1 },
-#undef GROUP_ID     
-     {"help",        '?',          0, OPTION_HIDDEN,  N_("give this help list"), -1},
-     { 0, }
-};
 
 /* Structure representing various arguments of command line options */
 struct option_type {
@@ -186,21 +40,30 @@ int print_option = 0;   /* what to print. */
 int verbose;            /* be verbose on output */
 int use_indentation;    /* Rely on indentation,
 			 * i.e. suppose the function body
-                         * is necessarily surrounded by the curly braces
+			 * is necessarily surrounded by the curly braces
 			 * in the first column
-                         */
+			 */
 int strict_ansi;        /* Assume sources to be written in ANSI C */
 int print_line_numbers; /* Print line numbers */
 int print_levels;       /* Print level number near every branch */
 int print_as_tree;      /* Print as tree */
 int brief_listing;      /* Produce short listing */
 int reverse_tree;       /* Generate reverse tree */
-int max_depth;          /* The depth at which the flowgraph is cut off */
-int emacs_option;       /* Format and check for use with Emacs cflow-mode */ 
+unsigned max_depth;     /* The depth at which the flowgraph is cut off */
+int emacs_option;       /* Format and check for use with Emacs cflow-mode */
 int omit_arguments_option;    /* Omit arguments from function declaration string */
 int omit_symbol_names_option; /* Omit symbol name from symbol declaration string */
 
 static int no_main_option; /* Disable start symbols */
+
+static char *default_optfilepath =
+     "~/.cflow.d:"
+     PKGDATADIR "/site-init:"
+     PKGDATADIR "/" PACKAGE_VERSION;
+
+static char *optfilepath;
+static char *optfilesuf = ".cfo";
+static char *default_profile_name = "default";
 
 #define SM_FUNCTIONS   0x0001
 #define SM_DATA        0x0002
@@ -209,11 +72,19 @@ static int no_main_option; /* Disable start symbols */
 #define SM_TYPEDEF     0x0010
 #define SM_UNDEFINED   0x0020
 
-#define CHAR_TO_SM(c) ((c)=='x' ? SM_DATA : \
-                        (c)=='_' ? SM_UNDERSCORE : \
-                         (c)=='s' ? SM_STATIC : \
-                          (c)=='t' ? SM_TYPEDEF : \
-                           (c)=='u' ? SM_UNDEFINED : 0)
+static inline int
+CHAR_TO_SM(int c)
+{
+     switch (c) {
+     case 'x': return SM_DATA;
+     case '_': return SM_UNDERSCORE;
+     case 's': return SM_STATIC;
+     case 't': return SM_TYPEDEF;
+     case 'u': return SM_UNDEFINED;
+     }
+     return 0;
+}
+
 #define SYMBOL_INCLUDE(c) (symbol_map |= CHAR_TO_SM(c))
 #define SYMBOL_EXCLUDE(c) (symbol_map &= ~CHAR_TO_SM(c))
 static int symbol_map;  /* A bitmap of symbols included in the graph. */
@@ -226,8 +97,7 @@ char *level_begin = "";
 
 int preprocess_option = 0; /* Do they want to preprocess sources? */
 
-int all_functions;  
-struct linked_list *arglist;        /* List of command line arguments */
+int all_functions;
 
 /* Given the option_type array and (possibly abbreviated) option argument
  * find the type corresponding to that argument.
@@ -270,7 +140,7 @@ symbol_override(const char *str)
      const char *ptr;
      char *name;
      Symbol *sp;
-     
+
      ptr = strchr(str, ':');
      if (!ptr)
 	  error(EX_USAGE, 0, _("%s: no symbol type supplied"), str);
@@ -285,7 +155,7 @@ symbol_override(const char *str)
 	       if (strcmp(name, ptr) == 0) {
 		    error(EX_USAGE, 0, _("cyclic alias: %s -> %s"), name, ptr);
 	       }
-	       
+
 	       alias = lookup(ptr);
 	       if (alias) {
 		    if (strcmp(alias->name, name) == 0) {
@@ -329,7 +199,7 @@ number(const char **str_ptr, int base, int count)
      int  c, n;
      unsigned i;
      const char *str = *str_ptr;
-     
+
      for (n = 0; *str && count; count--) {
 	  c = *str++;
 	  if (isdigit(c))
@@ -354,7 +224,7 @@ number(const char **str_ptr, int base, int count)
  *    KEYWORD is one of "begin", "0", ", "1", "end0", "end1",
  *    or an abbreviation thereof,
  *    STR is the value to be assigned to the parameter.
- *  
+ *
  * STR can contain usual C escape sequences plus \e meaning '\033'.
  * Apart from this any character followed by xN suffix (where N is
  * a decimal number) is expanded to the sequence of N such characters.
@@ -382,11 +252,11 @@ parse_level_string(const char *str, char **return_ptr)
      static char text[MAXLEVELINDENT];
      char *p;
      int i, c, num;
-    
+
      p = text;
      memset(text, ' ', sizeof(text));
      text[sizeof(text)-1] = 0;
-     
+
      while (*str) {
 	  switch (*str) {
 	  case '\\':
@@ -456,7 +326,7 @@ set_level_indent(const char *str)
      long n;
      const char *p;
      char *q;
-     
+
      n = strtol(str, &q, 0);
      if (*q == 0 && n > 0) {
 	  char *s = xmalloc(n+1);
@@ -465,7 +335,7 @@ set_level_indent(const char *str)
 	  level_indent[0] = level_indent[1] = s;
 	  return;
      }
-     
+
      p = str;
      while (*p != '=') {
 	  if (*p == 0)
@@ -473,7 +343,7 @@ set_level_indent(const char *str)
 	  p++;
      }
      ++p;
-    
+
      switch (find_option_type(level_indent_optype, str, p - str - 1)) {
      case LEVEL_BEGIN:
 	  parse_level_string(p, &level_begin);
@@ -494,240 +364,978 @@ set_level_indent(const char *str)
 	  error(EX_USAGE, 0, _("unknown level indent option: %s"), str);
      }
 }
-
-static void
-add_name(const char *name)
+
+static int
+optset_include_classes(struct parseopt *po, struct optdef *opt, char *arg)
 {
-     linked_list_append(&arglist, (void*) name);
-}
+     int n;
 
-static void
-add_preproc_option(int key, const char *arg)
-{
-     char *opt = xmalloc(3 + strlen(arg));
-     sprintf(opt, "-%c%s", key, arg);
-     add_name(opt);
-     preprocess_option = 1;
-}
-
-#define end_of_options(opt) \
-     (!(opt)->key && !(opt)->name && !(opt)->doc && !(opt)->group)
-
-/* Override default argp's --help behavior */
-static void
-cflow_help(struct argp_state *state)
-{
-     struct argp_option *opt;
-
-     /*
-      * Unshadow the -? option.
-      *
-      * By default argp shadows (i.e. removes from the help listing), short
-      * options that appear more than once.  The -? option added in the
-      * options array above falls into that category.  To avoid shadowing it,
-      * find the option structure and replace its key with 0.
-      */
-     for (opt = (struct argp_option *) state->root_argp->children[0].argp->options;
-	  !end_of_options(opt); opt++) {
-	  if (opt->key == '?') {
-	       opt->key = 0;
+     n = 1;
+     for (; *arg; arg++) {
+	  switch (*arg) {
+	  case '-':
+	  case '^':
+	       n = 0;
 	       break;
+	  case '+':
+	       n = 1;
+	       break;
+	  case 'x':
+	  case '_':
+	  case 's':
+	  case 't':
+	  case 'u':
+	       if (n)
+		    SYMBOL_INCLUDE(*arg);
+	       else
+		    SYMBOL_EXCLUDE(*arg);
+	       break;
+	  default:
+	       po->po_error(po, PO_MSG_ERR, _("Unknown symbol class: %c"),
+			    *arg);
+	       exit(po->po_ex_usage);
 	  }
-     }
-
-     /* Print the help screen without bug-reporting address.  */
-     argp_state_help (state, stdout,
-		      ARGP_HELP_STD_HELP & ~(ARGP_HELP_BUG_ADDR|ARGP_HELP_EXIT_OK));
-
-     printf ("\n%s\n", _("References:"));
-     printf (" [1]   https://www.gnu.org/software/cflow/manual/html_section/ASCII-Tree.html\n");
-     
-     /* Emit bug-reporting address and exit. */
-     emit_bug_reporting_address ();
-     exit (0);
-}
-
-static error_t
-parse_opt (int key, char *arg, struct argp_state *state)
-{
-     int num;
-     
-     switch (key) {
-     case 'A':
-	  all_functions++;
-	  break;
-     case 'a':
-	  strict_ansi = 1;
-	  break;
-     case OPT_NO_ANSI:
-	  strict_ansi = 0;
-	  break;
-     case OPT_DEBUG:
-	  debug = arg ? atoi(arg) : 1;
-	  break;
-     case 'S':
-	  use_indentation = 1;
-	  break;
-     case OPT_NO_USE_INDENTATION:
-	  use_indentation = 0;
-	  break;
-     case 'T':
-	  print_as_tree = 1;
-	  set_level_indent("0=  "); /* two spaces */
-	  set_level_indent("1=| ");
-	  set_level_indent("end0=+-");
-	  set_level_indent("end1=\\\\-");
-	  break;
-     case OPT_NO_TREE:
-	  print_as_tree = 0;
-	  level_indent[0] = level_indent[1] = NULL;
-	  level_end[0] = level_end[1] = NULL;
-	  break;
-     case 'b':
-	  brief_listing = 1;
-	  break;
-     case OPT_NO_BRIEF:
-	  brief_listing = 0;
-	  break;
-     case 'd':
-	  max_depth = atoi(arg);
-	  if (max_depth < 0)
-	       max_depth = 0;
-	  break;
-     case OPT_EMACS:
-	  emacs_option = 1;
-	  break;
-     case OPT_NO_EMACS:
-	  emacs_option = 0;
-	  break;
-     case 'f':
-	  if (select_output_driver(arg))
-	       error(EX_USAGE, 0, _("%s: No such output driver"), optarg);
-	  output_init();
-	  break;
-     case OPT_LEVEL_INDENT:
-	  set_level_indent(arg);
-	  break;
-     case 'i':
-	  num = 1;
-	  for (; *arg; arg++) 
-	       switch (*arg) {
-	       case '-':
-	       case '^':
-		    num = 0;
-		    break;
-	       case '+':
-		    num = 1;
-		    break;
-	       case 'x':
-	       case '_':
-	       case 's':
-	       case 't':
-	       case 'u':
-		    if (num)
-			 SYMBOL_INCLUDE(*arg);
-		    else
-			 SYMBOL_EXCLUDE(*arg);
-		    break;
-	       default:
-		    error(EX_USAGE, 0, _("Unknown symbol class: %c"), *arg);
-	       }
-	  break;
-     case OPT_OMIT_ARGUMENTS:
-	  omit_arguments_option = 1;
-	  break;
-     case OPT_NO_OMIT_ARGUMENTS:
-	  omit_arguments_option = 0;
-	  break;
-     case OPT_OMIT_SYMBOL_NAMES:
-	  omit_symbol_names_option = 1;
-	  break;
-     case OPT_NO_OMIT_SYMBOL_NAMES:
-	  omit_symbol_names_option = 0;
-	  break;
-     case 'l':
-	  print_levels = 1;
-	  break;
-     case OPT_NO_PRINT_LEVEL:
-	  print_levels = 0;
-	  break;
-     case 'm':
-	  install_starter(arg);
-	  break;
-     case OPT_NO_MAIN:
-	  clear_starters();
-	  no_main_option = 1;
-	  break;
-     case 'n':
-	  print_line_numbers = 1;
-	  break;
-     case OPT_NO_NUMBER:
-	  print_line_numbers = 0;
-	  break;
-     case 'o':
-	  outname = strdup(arg);
-	  break;
-     case 'p':
-	  num = atoi(arg);
-	  if (num > 0)
-	       token_stack_length = num;
-	  break;
-     case 'r':
-	  reverse_tree = 1;
-	  break;
-     case OPT_NO_REVERSE:
-	  reverse_tree = 0;
-	  break;
-     case 's':
-	  symbol_override(arg);
-	  break;
-     case 'v':
-	  verbose = 1;
-	  break;
-     case OPT_NO_VERBOSE:
-	  verbose = 0;
-	  break;
-     case 'x':
-	  print_option = PRINT_XREF;
-	  SYMBOL_EXCLUDE('s'); /* Exclude static symbols by default */
-	  break;
-     case OPT_PREPROCESS:
-	  preprocess_option = 1;
-	  set_preprocessor(arg ? arg : CFLOW_PREPROC);
-	  break;
-     case OPT_NO_PREPROCESS:
-	  preprocess_option = 0;
-	  break;
-     case ARGP_KEY_ARG:
-	  add_name(arg);
-	  break;
-     case 'I':
-     case 'D':
-     case 'U':
-	  add_preproc_option(key, arg);
-	  break;
-     case OPT_TARGET:
-	  install_target(arg);
-	  break;
-     case '?':
-	  cflow_help(state);
-	  break;
-     default:
-	  return ARGP_ERR_UNKNOWN;
      }
      return 0;
 }
 
-static struct argp argp = {
-     options,
-     parse_opt,
-     N_("[FILE]..."),
-     doc,
-     NULL,
-     NULL,
-     NULL
+static int
+optset_output_driver(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     if (select_output_driver(arg)) {
+	  po->po_error(po, PO_MSG_ERR, _("%s: No such output driver"), arg);
+	  exit(po->po_ex_usage);
+     }
+     output_init();
+     return 0;
+}
+
+static int
+optset_xref(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     print_option = PRINT_XREF;
+     SYMBOL_EXCLUDE('s'); /* Exclude static symbols by default */
+     return 0;
+}
+
+static int
+optset_symbol(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     symbol_override(arg);
+     return 0;
+}
+
+static int
+optset_preproc_option(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     while (opt->opt_name[1]) {
+	  ++opt;
+	  if (!(opt->opt_flags & OPTFLAG_ALIAS)) {
+	       po->po_error(po, PO_MSG_ERR,
+			    "INTERNAL ERROR at %s:%d, please report",
+			    __FILE__, __LINE__);
+	       exit(EX_SOFTWARE);
+	  }
+     }
+     pp_option(opt->opt_name[0], arg);
+     preprocess_option = 1;
+     return 0;
+}
+
+static int
+optset_preprocess(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     preprocess_option = 1;
+     set_preprocessor(arg ? arg : CFLOW_PREPROC);
+     return 0;
+}
+
+static int
+optset_level_indent(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     set_level_indent(arg);
+     return 0;
+}
+
+static int
+optset_main_symbol(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     install_starter(arg);
+     return 0;
+}
+
+static int
+optset_clear_main_symbol(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     clear_starters();
+     no_main_option = 1;
+     return 0;
+}
+
+static int
+optset_install_target(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     install_target(arg);
+     return 0;
+}
+
+static int
+optset_int_1(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     if (arg)
+	  return optset_int(po, opt, arg);
+     *(int*) opt->opt_ptr = 1;
+     return 0;
+}
+
+static int
+optset_prepend_path(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     size_t arglen = strlen(arg);
+     size_t pathlen = strlen(optfilepath);
+
+     optfilepath = xrealloc(optfilepath, arglen + pathlen + 2);
+     memmove(optfilepath + arglen + 1, optfilepath, pathlen + 1);
+     memcpy(optfilepath, arg, arglen);
+     optfilepath[arglen] = ':';
+
+     return 0;
+}
+
+static int optset_profile(struct parseopt *po, struct optdef *opt, char *arg);
+
+static struct optdef options[] = {
+     {
+	  .opt_flags = OPTFLAG_DOC,
+	  .opt_doc = N_("General options:")
+     },
+     {
+	  .opt_name = "depth",
+	  .opt_argdoc = N_("NUMBER"),
+	  .opt_doc = N_("set the depth at which the flowgraph is cut off"),
+	  .opt_set = optset_uint,
+	  .opt_ptr = &max_depth
+     },
+     {
+	  .opt_name = "d",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "include",
+	  .opt_argdoc = N_("CLASSES"),
+	  .opt_doc = N_("include specified classes of symbols (see below);"
+			" prepend CLASSES with ^ or - to exclude them from"
+			" the output"),
+	  .opt_set = optset_include_classes
+     },
+     {
+	  .opt_name = "i",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+     {
+	  .opt_flags = OPTFLAG_DOC|OPTFLAG_SUBLIST,
+	  .opt_name = "x",
+	  .opt_doc = N_("all data symbols, both external and static")
+     },
+     {
+	  .opt_flags = OPTFLAG_DOC|OPTFLAG_SUBLIST,
+	  .opt_name = "_",
+	  .opt_doc = N_("symbols whose names begin with an underscore")
+     },
+     {
+	  .opt_flags = OPTFLAG_DOC|OPTFLAG_SUBLIST,
+	  .opt_name = "s",
+	  .opt_doc = N_("static symbols")
+     },
+     {
+	  .opt_flags = OPTFLAG_DOC|OPTFLAG_SUBLIST,
+	  .opt_name = "t",
+	  .opt_doc = N_("typedefs (for cross-references only)")
+     },
+
+     {
+	  .opt_name = "format",
+	  .opt_argdoc = N_("NAME"),
+	  /* TRANSLATORS: Don't translate quoted names. */
+	  .opt_doc = N_("use given output format NAME; valid names are"
+			" `gnu' (default), `posix', and `dot'"),
+	  .opt_set = optset_output_driver
+     },
+     {
+	  .opt_name = "f",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "reverse",
+	  .opt_doc = N_("print reverse call tree"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &reverse_tree
+     },
+     {
+	  .opt_name = "r",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "xref",
+	  .opt_doc = N_("produce cross-reference listing only"),
+	  .opt_set = optset_xref
+     },
+     {
+	  .opt_name = "x",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "output",
+	  .opt_argdoc = N_("FILE"),
+	  .opt_doc = N_("set output file name (default -, meaning stdout)"),
+	  .opt_set = optset_string_copy,
+	  .opt_ptr = &outname
+     },
+     {
+	  .opt_name = "o",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_flags = OPTFLAG_DOC,
+	  .opt_doc = N_("Program initialization:")
+     },
+     {
+	  .opt_name = "profile",
+	  .opt_argdoc = N_("FILE"),
+	  .opt_doc = N_("read options from FILE"),
+	  .opt_set = optset_profile,
+     },
+     {
+	  .opt_name = "prepend-path",
+	  .opt_argdoc = N_("DIR"),
+	  .opt_doc = N_("prepend DIR to the profile search path"),
+	  .opt_flags = OPTFLAG_EARLY,
+	  .opt_set = optset_prepend_path
+     },
+     {
+	  .opt_name = "P",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "q",
+	  .opt_doc = N_("don't load default profile"),
+	  .opt_flags = OPTFLAG_EARLY,
+	  .opt_set = optset_string_copy,
+	  .opt_ptr = &default_profile_name
+     },
+
+     {
+	  .opt_flags = OPTFLAG_DOC,
+	  .opt_doc = N_("Parser control:")
+     },
+     {
+	  .opt_name = "use-indentation",
+	  .opt_doc = N_("rely on indentation"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &use_indentation
+     },
+     {
+	  .opt_name = "S",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "ansi",
+	  .opt_doc = N_("accept only sources in ANSI C"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &strict_ansi
+     },
+     {
+	  .opt_name = "a",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "pushdown",
+	  .opt_argdoc = N_("NUMBER"),
+	  .opt_doc = N_("set initial token stack size to NUMBER"),
+	  .opt_set = optset_uint,
+	  .opt_ptr = &token_stack_length
+     },
+     {
+	  .opt_name = "p",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "symbol",
+	  .opt_argdoc = N_("SYMBOL:[=]TYPE"),
+	  .opt_doc =
+	  /* TRANSLATORS: Don't translate type names. */
+	  N_("register SYMBOL with given TYPE, or define an alias"
+	     " (if := is used); valid types are: keyword (or kw),"
+	     " modifier, qualifier, identifier, type, wrapper,"
+	     " or any unambiguous abbreviation thereof"),
+	  .opt_set = optset_symbol,
+     },
+     {
+	  .opt_name = "s",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "define",
+	  .opt_argdoc = N_("NAME[=DEFN]"),
+	  .opt_doc = N_("predefine NAME as a macro"),
+	  .opt_set = optset_preproc_option,
+     },
+     {
+	  .opt_name = "D",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "undefine",
+	  .opt_argdoc = N_("NAME"),
+	  .opt_doc = N_("cancel any previous definition of NAME"),
+	  .opt_set = optset_preproc_option,
+     },
+     {
+	  .opt_name = "U",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "include-dir",
+	  .opt_argdoc = N_("DIR"),
+	  .opt_doc = N_("add the directory DIR to the list of directories"
+			" to be searched for header files"),
+	  .opt_set = optset_preproc_option,
+     },
+     {
+	  .opt_name = "I",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "preprocess",
+	  .opt_argdoc = N_("COMMAND"),
+	  .opt_flags = OPTFLAG_ARG_OPTIONAL,
+	  .opt_doc = N_("run the specified preprocessor command"),
+	  .opt_set = optset_preprocess,
+     },
+     {
+	  .opt_name = "cpp",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "no-preprocess",
+	  .opt_doc = N_("disable preprocessor"),
+	  .opt_set = optset_false,
+	  .opt_ptr = &preprocess_option
+     },
+     {
+	  .opt_name = "no-cpp",
+	  .opt_flags = OPTFLAG_ALIAS,
+     },
+
+     {
+	  .opt_flags = OPTFLAG_DOC,
+	  .opt_doc = N_("Output control:")
+     },
+     {
+	  .opt_name = "all",
+	  .opt_doc = N_("show all functions, not only those reachable"
+			" from main"),
+	  .opt_set = optset_incr,
+	  .opt_ptr = &all_functions
+     },
+     {
+	  .opt_name = "A",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "number",
+	  .opt_doc = N_("print line numbers"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &print_line_numbers
+     },
+     {
+	  .opt_name = "n",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "print-level",
+	  .opt_argdoc = N_("print nesting level along with the call tree"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &print_levels
+     },
+     {
+	  .opt_name = "l",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "level-indent",
+	  .opt_argdoc = N_("ELEMENT"),
+	  .opt_doc = N_("control graph appearance; see [1] for details"),//FIXME
+	  .opt_set = optset_level_indent,
+     },
+
+     {
+	  .opt_name = "tree",
+	  .opt_doc = N_("draw ASCII art tree"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &print_as_tree
+     },
+     {
+	  .opt_name = "T",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "brief",
+	  .opt_doc = N_("brief output"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &brief_listing
+     },
+     {
+	  .opt_name = "b",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "emacs",
+	  .opt_doc = N_("additionally format output for use with GNU Emacs"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &emacs_option
+     },
+
+     {
+	  .opt_name = "omit-arguments",
+	  .opt_doc = N_("don't print argument lists in function declarations"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &omit_arguments_option
+     },
+
+     {
+	  .opt_name = "omit-symbol-names",
+	  .opt_doc = N_("don't print symbol names in declaration strings"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &omit_symbol_names_option
+     },
+
+     {
+	  .opt_name = "main",
+	  .opt_argdoc = N_("NAME"),
+	  .opt_doc = N_("start graph at this function; multiple options"
+			" are allowed"),
+	  .opt_set = optset_main_symbol,
+     },
+     {
+	  .opt_name = "m",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+     {
+	  .opt_name = "start",
+	  .opt_flags = OPTFLAG_ALIAS,
+     },
+
+     {
+	  .opt_name = "no-main",
+	  .opt_doc = N_("there's no main function; print graphs for all"
+			" functions in the program"),
+	  .opt_set = optset_clear_main_symbol,
+     },
+
+     {
+	  .opt_name = "target",
+	  .opt_argdoc = N_("NAME"),
+	  .opt_doc = N_("show only graphs leading from start symbols to"
+			" this function; multiple options are allowed"),
+	  .opt_set = optset_install_target,
+     },
+
+     {
+	  .opt_flags = OPTFLAG_DOC,
+	  .opt_doc = N_("Informational options:")
+     },
+     {
+	  .opt_name = "verbose",
+	  .opt_doc = N_("verbose error diagnostics"),
+	  .opt_flags = OPTFLAG_BOOL,
+	  .opt_ptr = &verbose
+     },
+     {
+	  .opt_name = "v",
+	  .opt_flags = OPTFLAG_ALIAS
+     },
+
+     {
+	  .opt_name = "debug",
+	  .opt_argdoc = N_("NUMBER"),
+	  .opt_flags = OPTFLAG_ARG_OPTIONAL,
+	  .opt_doc = N_("set debugging level"),
+	  .opt_set = optset_int_1,
+	  .opt_ptr = &debug
+     },
+
+     { NULL }
+}, *optdef[] = { options, NULL };
+
+static int copyright_year = 2025;
+static char gplv3[] = N_("\
+\n\
+License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>\n\
+This is free software: you are free to change and redistribute it.\n\
+There is NO WARRANTY, to the extent permitted by law.\n\
+\n\
+");
+
+void
+version_hook(WORDWRAP_FILE wf, struct parseopt *po)
+{
+     wordwrap_printf(wf, "%s (%s) %s\n",
+		     po->po_program_name, PACKAGE_NAME, PACKAGE_VERSION);
+     wordwrap_printf(wf, "Copyright %s 2005-%d Sergey Poznyakoff\n",
+		     _("(C)"),
+		     copyright_year);
+     wordwrap_puts(wf, gplv3);
+     wordwrap_printf(wf, _("Written by %s."), "Sergey Poznyakoff");
+
+}
+
+static void
+help_hook(WORDWRAP_FILE wf, struct parseopt *po)
+{
+     wordwrap_printf (wf, "%s\n", _("References:"));
+     wordwrap_puts (wf, " [1]   https://www.gnu.org/software/cflow/manual/html_section/ASCII-Tree.html\n");
+     wordwrap_para (wf);
+     wordwrap_printf (wf, _("Profile search path: %s\n"), default_optfilepath);
+}
+
+static void init_hook (struct parseopt *po);
+
+static struct parseopt po = {
+     .po_descr = N_("generate program flowgraph"),
+     .po_argdoc = "[OPTIONS] [FILE]...",
+     .po_optdef = optdef,
+     .po_package_name = PACKAGE_NAME,
+     .po_package_url = PACKAGE_URL,
+     .po_bugreport_address = PACKAGE_BUGREPORT,
+     .po_general_help = N_("General help using GNU software: <https://www.gnu.org/gethelp/>"),
+     .po_init_hook = init_hook,
+     .po_help_hook = help_hook,
+     .po_version_hook = version_hook,
+     .po_ex_usage = EX_USAGE,
+};
+
+static void
+po_env_error (struct parseopt *po, int pri, char const *fmt, ...)
+{
+     va_list ap;
+
+     if (po->po_flags & PARSEOPT_IGNORE_ERRORS)
+	  return;
+
+     if (pri == PO_MSG_ERR) {
+	  if (po->po_program_name)
+	       fprintf(stderr, "%s: ", po->po_program_name);
+	  fprintf(stderr, "CFLOW_OPTIONS: ");
+     }
+     va_start (ap, fmt);
+     vfprintf (stderr, fmt, ap);
+     va_end (ap);
+     fputc ('\n', stderr);
+}
+
+static void
+parseopt_from_env(void)
+{
+     char *env;
+
+     env = getenv("CFLOW_OPTIONS");
+     if (env && *env) {
+	  struct wordsplit ws;
+	  struct parseopt p2;
+
+	  if (wordsplit(env, &ws, WRDSF_DEFFLAGS))
+	       error(EX_FATAL, 0, "failed to parse CFLOW_OPTIONS: %s",
+		     wordsplit_strerror(&ws));
+
+	  p2 = po;
+	  p2.po_flags |= PARSEOPT_ARGV0 | PARSEOPT_NO_ERREXIT;
+	  p2.po_error = po_env_error;
+
+	  if (parseopt_getopt(&p2, ws.ws_wordc, ws.ws_wordv) == OPT_ERR)
+	       error(EX_SOFTWARE, 0, _("parseopt_getopt failed"));
+
+	  wordsplit_free(&ws);
+	  parseopt_free(&p2);
+     }
+}
+
+struct parseopt_file {
+     struct parseopt po;
+     char *dir_name;
+     char *file_name;
+     int line;
+     FILE *file;
 };
 
+static void
+fromfile_error(struct parseopt *ptr, int pri, char const *fmt, ...)
+{
+     struct parseopt_file *pf = (struct parseopt_file *) ptr;
+     va_list ap;
+
+     if (pf->po.po_flags & PARSEOPT_IGNORE_ERRORS)
+	  return;
+
+     if (pf->po.po_program_name && pri == PO_MSG_ERR) {
+	  fprintf(stderr, "%s: ", pf->po.po_program_name);
+	  if (pf->dir_name)
+	       fprintf(stderr, "%s/%s:%d: ",
+		       pf->dir_name, pf->file_name, pf->line);
+	  else
+	       fprintf(stderr, "%s:%d: ", pf->file_name, pf->line);
+     }
+     va_start(ap, fmt);
+     vfprintf(stderr, fmt, ap);
+     va_end(ap);
+     fputc('\n', stderr);
+}
+
+static int
+fromfile(struct parseopt_file *pf)
+{
+     char *buf = NULL;
+     size_t size = 0;
+     ssize_t n;
+     struct wordsplit ws;
+     int wsflags = 0;
+     int res = 0;
+
+     ws.ws_comment = "#";
+     wsflags = WRDSF_DEFFLAGS | WRDSF_COMMENT;
+
+     while ((n = getline(&buf, &size, pf->file)) >= 0) {
+	  char *p;
+
+	  pf->line++;
+	  for (p = buf; n > 0 && isspace (*p); p++, n--)
+	       ;
+	  if (n == 0 || *p == '#')
+	       continue;
+	  while (n > 0 && isspace(p[n-1]))
+	       n--;
+	  if (n == 0)
+	       continue;
+	  p[n] = 0;
+
+	  if (wordsplit(p, &ws, wsflags)) {
+	       pf->po.po_error((struct parseopt*) pf, PO_MSG_ERR,
+			       _("error splitting line: %s"),
+			       wordsplit_strerror(&ws));
+	       res = 1;
+	       break;
+	  }
+
+	  if (parseopt_getopt((struct parseopt *) pf,
+			      ws.ws_wordc, ws.ws_wordv)) {
+	       res = 1;
+	       break;
+	  }
+
+	  wsflags |= WRDSF_REUSE;
+     }
+
+     if (wsflags & WRDSF_REUSE)
+	  wordsplit_free(&ws);
+     free (buf);
+
+     if (res == 0 && ferror(pf->file)) {
+	  pf->po.po_error ((struct parseopt*) pf, PO_MSG_ERR,
+			   _("file read error: %s"), strerror(errno));
+	  res = 1;
+     }
+
+     return res;
+}
+
+struct optfileid {
+     dev_t dev;
+     ino_t ino;
+};
+
+struct linked_list *optfiles;
+
+static int
+optfile_register(dev_t dev, ino_t ino)
+{
+     struct linked_list_entry *p;
+     struct optfileid *id;
+
+     if (!optfiles)
+	  optfiles = linked_list_create(free);
+     for (p = linked_list_head(optfiles); p; p = p->next) {
+	  id = p->data;
+	  if (id->dev == dev && id->ino == ino)
+	       return 1;
+     }
+
+     id = xmalloc(sizeof(*id));
+     id->dev = dev;
+     id->ino = ino;
+
+     linked_list_append(&optfiles, id);
+
+     return 0;
+}
+
+static char *
+tildexpand(char const *str)
+{
+     char *ret;
+
+     if (str[0] == '~') {
+	  struct passwd *pwd;
+	  size_t n = strcspn(str, "/");
+	  size_t len;
+
+	  if (n == 1)
+	       pwd = getpwuid (getuid ());
+	  else {
+	       char *user = xmalloc(n);
+	       memcpy(user, str+1, n-1);
+	       user[n-1] = 0;
+	       pwd = getpwnam(user);
+	       free(user);
+	  }
+
+	  if (!pwd)
+	       return NULL;
+
+	  len = strlen(str) - n;
+
+	  ret = xmalloc(strlen(pwd->pw_dir) + len + 1);
+	  strcpy(ret, pwd->pw_dir);
+	  if (len > 0)
+	       strcat(ret, str + n);
+     } else
+	  ret = xstrdup(str);
+     return ret;
+}
+
+enum {
+     OPTFILE_OK,
+     OPTFILE_DUP,
+     OPTFILE_NOENT
+};
+
+static int
+optfile_lookup(char const *name, struct parseopt_file *pf)
+{
+     struct stat st;
+     struct wordsplit ws = { .ws_delim = ":" };
+     int dirfd, fd = -1;
+     size_t i;
+     char *file_name;
+     char *dirname;
+
+     if (stat(name, &st) == 0) {
+	  FILE *fp;
+
+	  if (optfile_register(st.st_dev, st.st_ino))
+	       return OPTFILE_DUP;
+
+	  if ((fp = fopen(name, "r")) == NULL)
+	       error(EX_FATAL, errno, _("can't open option file %s: %s"),
+		     name, strerror(errno));
+
+	  pf->dir_name = NULL;
+	  pf->file_name = xstrdup(name);
+	  pf->file = fp;
+	  return OPTFILE_OK;
+     }
+
+     file_name = xmalloc(strlen(name) + strlen(optfilesuf) + 1);
+     strcat(strcpy(file_name, name), optfilesuf);
+
+     if (wordsplit(optfilepath, &ws, WRDSF_NOVAR | WRDSF_NOCMD | WRDSF_DELIM))
+	  error(EX_SOFTWARE, 0, "%s:%d: INTERNAL ERROR: wordsplit: %s",
+		__FILE__, __LINE__, wordsplit_strerror(&ws));
+     for (i = 0; i < ws.ws_wordc; i++) {
+	  dirname = tildexpand(ws.ws_wordv[i]);
+	  if (!dirname)
+	       continue;
+	  dirfd = open(dirname, O_RDONLY | O_NONBLOCK | O_DIRECTORY);
+	  if (dirfd == -1) {
+	       if (errno != ENOENT)
+		    error(0, errno, _("can't open directory %s"), dirname);
+	  } else {
+	       fd = openat(dirfd, file_name, O_RDONLY);
+	       close(dirfd);
+	       if (fd == -1) {
+		    if (errno != ENOENT)
+			 error(EX_FATAL, errno, _("can't open file %s/%s"),
+			       dirname, file_name);
+	       } else {
+		    break;
+	       }
+	  }
+	  free(dirname);
+     }
+     wordsplit_free(&ws);
+
+     if (fd == -1) {
+	  return OPTFILE_NOENT;
+     } else {
+	  struct stat st;
+
+	  if (fstat(fd, &st))
+	       error(EX_FATAL, errno, _("can't stat %s/%s"),
+		     dirname, file_name);
+
+	  if (optfile_register(st.st_dev, st.st_ino)) {
+	       free(dirname);
+	       free(file_name);
+	       close(fd);
+	       return OPTFILE_DUP;
+	  } else {
+	       pf->dir_name = dirname;
+	       pf->file_name = file_name;
+	       if ((pf->file = fdopen(fd, "r")) == NULL)
+		    error(EX_FATAL, errno, "fdopen");
+	       return OPTFILE_OK;
+	  }
+     }
+}
+
+int
+optset_profile(struct parseopt *po, struct optdef *opt, char *arg)
+{
+     struct parseopt_file pf;
+     int rc;
+
+     switch (optfile_lookup(arg, &pf)) {
+     case OPTFILE_OK:
+	  break;
+
+     case OPTFILE_DUP:
+	  return 0;
+
+     case OPTFILE_NOENT:
+	  po->po_error(po, PO_MSG_ERR, _("no such profile: %s"), arg);
+	  exit(po->po_ex_usage);
+     }
+
+     pf.line = 0;
+     pf.po = *po;
+     pf.po.po_error = fromfile_error;
+     pf.po.po_flags |= PARSEOPT_ARGV0 | PARSEOPT_NO_ERREXIT;
+     rc = fromfile(&pf);
+
+     fclose(pf.file);
+     free(pf.file_name);
+     free(pf.dir_name);
+
+     if (rc)
+	  exit(po->po_ex_usage);
+     return 0;
+}
+
+static int
+parseopt_from_rc(char const *file_name)
+{
+     struct parseopt_file pf;
+     FILE *fp;
+     int rc;
+
+     if ((fp = fopen(file_name, "r")) == NULL) {
+	  if (errno == ENOENT)
+	       return 0;
+	  po.po_error(&po, PO_MSG_ERR,
+		      _("can't open option file %s: %s"),
+		      file_name, strerror (errno));
+	  return 1;
+     }
+
+     pf.dir_name = NULL;
+     pf.file_name = (char*) file_name;
+     pf.line = 0;
+     pf.file = fp;
+
+     pf.po = po;
+     pf.po.po_error = fromfile_error;
+     pf.po.po_flags |= PARSEOPT_ARGV0 | PARSEOPT_NO_ERREXIT;
+
+     rc = fromfile(&pf);
+
+     fclose(fp);
+
+     return rc;
+}
+
+#ifndef LOCAL_RC
+# define LOCAL_RC "~/.cflowrc"
+#endif
+
+int
+parse_rc(void)
+{
+     char *name;
+     int rc = 0;
+
+     name = getenv("CFLOWRC");
+     if (name) {
+	  rc = (*name == 0) ? 0 : parseopt_from_rc(name);
+     } else {
+	  name = tildexpand(LOCAL_RC);
+	  if (access(name, F_OK) == 0) {
+	       int n = strcspn(optfilepath, ":");
+	       error(0, 0, _("warning: processing obsolete %s file"),
+		     LOCAL_RC);
+	       if (n > 0) {
+		    if (optfilepath[n-1] == '/')
+			 n--;
+		    error(0, 0,
+			  _("warning: consider renaming it to %*.*s/%s%s"),
+			  n, n, optfilepath,
+			  default_profile_name, optfilesuf);
+	       }
+	       rc = parseopt_from_rc(name);
+	  }
+	  free(name);
+     }
+     return rc;
+}
+
+static void
+init_hook (struct parseopt *po)
+{
+     struct parseopt_file pf;
+
+     if (!default_profile_name)
+	  return;
+
+     if (optfile_lookup(default_profile_name, &pf) == OPTFILE_OK) {
+	  pf.line = 0;
+	  pf.po = *po;
+	  pf.po.po_error = fromfile_error;
+	  pf.po.po_flags |= PARSEOPT_ARGV0 | PARSEOPT_NO_ERREXIT;
+	  fromfile(&pf);
+	  fclose(pf.file);
+	  free(pf.file_name);
+	  free(pf.dir_name);
+     }
+}
+
+
 int
 globals_only()
 {
@@ -738,13 +1346,13 @@ int
 include_symbol(Symbol *sym)
 {
      int type = 0;
-     
+
      if (!sym)
 	  return 0;
 
      if (sym->visible != output_visible)
 	  return 0;
-     
+
      if (sym->type == SymIdentifier) {
 	  if (sym->name[0] == '_' && !(symbol_map & SM_UNDERSCORE))
 	       return 0;
@@ -758,7 +1366,7 @@ include_symbol(Symbol *sym)
 
 	  if (!sym->source)
 	       type |= SM_UNDEFINED;
-	  
+
      } else if (sym->type == SymToken) {
 	  if (sym->token_type == TYPE && sym->source)
 	       type |= SM_TYPEDEF;
@@ -778,7 +1386,7 @@ xalloc_die(void)
 void
 init()
 {
-     if (level_indent[0] == NULL) 
+     if (level_indent[0] == NULL)
 	  level_indent[0] = "    "; /* 4 spaces */
      if (level_indent[1] == NULL)
 	  level_indent[1] = level_indent[0];
@@ -786,30 +1394,23 @@ init()
 	  level_end[0] = "";
      if (level_end[1] == NULL)
 	  level_end[1] = "";
-     
+
      init_lex(debug > 2);
      init_parse();
 }
 
-const char version_etc_copyright[] =
-  /* Do *not* mark this string for translation.  %s is a copyright
-     symbol suitable for this locale, and %d is the copyright
-     year.  */
-  "Copyright %s 2005-%d Sergey Poznyakoff";
-
 int
 main(int argc, char **argv)
 {
-     int index;
      int status = EX_OK;
-     
+
      set_program_name(argv[0]);
-     argp_version_setup("cflow", program_authors);
-     
+     po.po_program_name = (char*) program_name;
+
      setlocale(LC_ALL, "");
      bindtextdomain(PACKAGE, LOCALEDIR);
      textdomain(PACKAGE);
-     
+
      register_output("gnu", gnu_output_handler, NULL);
      register_output("posix", posix_output_handler, NULL);
      register_output("dot", dot_output_handler, NULL);
@@ -824,41 +1425,31 @@ main(int argc, char **argv)
 	  }
 	  output_init();
      }
-     
-     sourcerc(&argc, &argv);
-     if (argp_parse(&argp, argc, argv, ARGP_IN_ORDER, &index, NULL))
-	  exit(EX_USAGE);
+
+     optfilepath = xstrdup(default_optfilepath);
+     parseopt_from_env();
+     parse_rc();
+     if (parseopt_getopt (&po, argc, argv) == OPT_ERR)
+	  error(EX_SOFTWARE, 0, _("parseopt_getopt failed"));
+     parseopt_argv(&po, &argc, &argv);
+
+     if (print_as_tree) {
+	  set_level_indent("0=  "); /* two spaces */
+	  set_level_indent("1=| ");
+	  set_level_indent("end0=+-");
+	  set_level_indent("end1=\\\\-");
+     } else {
+	  level_indent[0] = level_indent[1] = NULL;
+	  level_end[0] = level_end[1] = NULL;
+     }
 
      if (!no_main_option)
 	  set_default_starter();
-     
+
      if (print_option == 0)
 	  print_option = PRINT_TREE;
 
      init();
-
-     if (arglist) {
-	  struct linked_list_entry *p;
-	  /* First pass: collect options */
-	  for (p = linked_list_head(arglist); p; ) {
-	       struct linked_list_entry *next = p->next;
-	       char *s = (char*)p->data;
-	       if (s[0] == '-') {
-		    pp_option(s);
-		    linked_list_unlink(arglist, p);
-	       }
-	       p = next;
-	  }
-	  /* Second pass: collect sources */
-	  for (p = linked_list_head(arglist); p; p = p->next) {
-	       char *s = (char*)p->data;
-	       if (source(s) == 0)
-		    yyparse();
-	  }
-     }
-     
-     argc -= index;
-     argv += index;
 
      while (argc--) {
 	  if (source(*argv++) == 0)
@@ -873,10 +1464,3 @@ main(int argc, char **argv)
      output();
      return status;
 }
-
-
-
-
-
-
-

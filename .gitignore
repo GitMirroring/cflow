@@ -1,5 +1,6 @@
 *.a
 *.cflow
+*.elc
 *.la
 *.lo
 *.o

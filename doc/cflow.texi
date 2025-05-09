@@ -5,11 +5,14 @@
 @c %**end of header
 @setchapternewpage odd
 
+@defcodeindex op
+
 @syncodeindex fn cp
 @syncodeindex vr cp
 @syncodeindex ky cp
 @syncodeindex pg cp
 @syncodeindex tp cp
+@syncodeindex op cp
 
 @include version.texi
 @include rendition.texi
@@ -115,7 +118,7 @@ and reverse.  @dfn{Direct graph} begins with the main function
 (@code{main}), and displays recursively all functions called by it.
 In contrast, @dfn{reverse graph} is a set of subgraphs, charting for
 each function its callers, in the reverse order.  Due to their
-tree-like appearance, graphs can also be called @dfn{trees}.  
+tree-like appearance, graphs can also be called @dfn{trees}.
 
      In addition to these two output modes, @command{cflow} is able to
 produce a @dfn{cross-reference} listing of all the symbols encountered
@@ -210,7 +213,7 @@ the function called @code{main}.  It is convenient when analyzing a set
 of input files comprising an entire @code{C} program.  However, there
 are circumstances where a user would want to see only a part of
 the graph starting on particular function.  One can instruct @command{cflow}
-to start output from the desiredfunction using @option{--main} (@option{-m})
+to start output from the desired function using @option{--main} (@option{-m})
 command line option.  Thus, running
 
 @example
@@ -291,7 +294,7 @@ printf():
         main() <int main (int argc,char **argv) at whoami.c:26>
 who_am_i() <int who_am_i (void) at whoami.c:8>:
     main() <int main (int argc,char **argv) at whoami.c:26>
-@end group    
+@end group
 @end example
 
      This output consists of several subgraphs, each describing callers
@@ -417,7 +420,7 @@ not.  By default @command{cflow} will print them.  However, some programs,
 analyzing @command{cflow} output expect them to be absent.  If you use
 such a program, add @option{--omit-arguments} option to
 @command{cflow} command line (@pxref{omit signature parts}).
-     
+
 @anchor{DOT output format}
 @cindex @option{--format=dot}
 @cindex @option{-f dot}
@@ -449,7 +452,7 @@ recursive calls to this function are marked with a @samp{(recursive: see
 reference line number where the @dfn{recursion root} definition was
 displayed.
 
-     To illustrate this, let's consider the following program, that prints 
+     To illustrate this, let's consider the following program, that prints
 recursive listing of a directory, allowing to cut off at the arbitrary
 nesting level:
 
@@ -459,7 +462,7 @@ nesting level:
 
      Running @command{cflow} on this program produces the following graph:
 
-@anchor{sample flowchart}     
+@anchor{sample flowchart}
 @example
 $ @kbd{cflow --number d.c}
     1 main() <int main (int argc,char **argv) at d.c:85>:
@@ -486,8 +489,8 @@ $ @kbd{cflow --number d.c}
 @end example
 
      The @code{printdir} description in line 4 shows that the function
-is recursive.  The recursion call is shown in line 18. 
-     
+is recursive.  The recursion call is shown in line 18.
+
 @node Symbols
 @chapter Controlling Symbol Types
 
@@ -544,7 +547,7 @@ always included in the output.  To omit them, one can give
 @option{-i ^s} (or @option{-i -s}@footnote{Notice that @option{-i -s}
 is a single option, in spite of @code{-s} beginning with a minus sign.
 Since this might be confusing, we prefer using @samp{^} instead of
-@samp{-} to denote symbol exclusion.}) 
+@samp{-} to denote symbol exclusion.})
 command line option.  Our sample program @file{d.c} defines static
 function @code{isdir}, running @command{cflow -i ^s}, completely omits
 this function and its callees from the resulting graph:
@@ -619,7 +622,7 @@ $ @kbd{cflow --number -i x d.c}
      Now, lines 3, 4, 16 and 23 show data symbols, with their
 definitions when available.  Notice, however, lines 7 and 8.  Why both
 type name @code{DIR} and automatic variable @code{dir} are listed as
-data? 
+data?
 
      To answer this question, let's first describe the @command{cflow}
 notion of symbols.  The program keeps its @dfn{symbol tables}, which
@@ -630,7 +633,7 @@ encountering a @code{typedef}, it registers the defined symbol as a
 
      Now, @code{DIR} is not declared in @file{d.c}, so @command{cflow}
 has no way of knowing it is a data type.  So, it supposes it is a
-variable.  But then the input: 
+variable.  But then the input:
 
 @example
   DIR *dir;
@@ -646,7 +649,7 @@ declare @code{DIR} as data type, or let @command{cflow} run
 preprocessor, so it sees the contents of the include files and
 determines it by itself.  Running preprocessor is covered by the next
 chapter (@pxref{Preprocessing}).  In the present chapter we will
-concentrate on the first method. 
+concentrate on the first method.
 
 @cindex @option{-s} introduced
 @cindex @option{--symbol} introduced
@@ -677,7 +680,7 @@ a kind of a macro, often used in sources that are meant to be
 compatible with pre-@acronym{ANSI} compilers to protect parameter
 declarations in function prototypes.  For example, in the declaration
 below, taken from @file{/usr/include/resolv.h}, @code{__P} is a
-parameter wrapper: 
+parameter wrapper:
 
 @example
 void res_npquery __P((const res_state, const u_char *, int, FILE *));
@@ -790,24 +793,24 @@ such as @samp{__restrict}:
 @cindex __extension__
 @cindex __attribute__
 @cindex __asm__
-@cindex __nonnull
-@cindex __wur
-     The following is a recommended set of @command{cflow} initialization
-options for use with @command{gcc}.  We suggest you to put them in your
-@file{cflow.rc} file (@pxref{Configuration}).
+     As an example, here is the content of the @code{gcc} profile,
+shipped with GNU @command{cflow} (@pxref{Configuration}).
 
 @example
+--profile c11
 --symbol __inline:=inline
 --symbol __inline__:=inline
 --symbol __const__:=const
 --symbol __const:=const
 --symbol __restrict:=restrict
 --symbol __extension__:qualifier
+--symbol typeof:wrapper
+--symbol __typeof:=typeof
+--symbol __typeof__:=typeof
 --symbol __attribute__:wrapper
+--symbol __asm:wrapper
 --symbol __asm__:wrapper
---symbol __nonnull:wrapper
---symbol __wur:wrapper
-@end example	   
+@end example
 
 @node Preprocessing
 @chapter Running Preprocessor
@@ -870,10 +873,9 @@ option, after an equal sign.  For example, @command{cflow --cpp='cc
 @cindex preprocessor options
      Most projects pass some preprocessor options (@option{-I} or
 @option{-D}) to C compiler command line.  @command{Cflow} supports
-them as well.  If any of these options appears in the command line,
-preprocessing is silently enabled, even if @option{--cpp} is not used
-explicitly.  This facilitates the use of @command{cflow} in
-Makefiles, as shown in @ref{Makefiles}.
+them as well.  Using any of these options enables preprocessing, even
+if @option{--cpp} is not used explicitly.  This facilitates the use of
+@command{cflow} in Makefiles, as shown in @ref{Makefiles}.
 
 @node ASCII Tree
 @chapter Using ASCII Art to Produce Flow Graphs.
@@ -901,7 +903,7 @@ margins.
 line in the flow graph consists of the following graphical elements: a
 @dfn{start marker}, an @dfn{end marker}, with several @dfn{indent fills}
 between them.  By default, both start and end markers are empty, and
-each indent fill contains four spaces. 
+each indent fill contains four spaces.
 
      If the argument to @option{--level-indent} option has the form
 @var{element}=@var{string}, it specifies a character string that
@@ -984,7 +986,7 @@ tree.  GNU @command{cflow} provides a special option @option{--tree}
 '1=| ' --level end0='+-' --level end1='\\-'}.  The following is an
 example of flow graph produced with this option.  The source file
 @file{wc.c} is a simple implementation of UNIX @command{wc} command,
-@xref{Source of wc command}.  
+@xref{Source of wc command}.
 
 @anchor{ascii tree}
 @example
@@ -1018,7 +1020,7 @@ $ @kbd{cflow --tree --brief --cpp wc.c}
          count_t wcount,count_t lcount) at wc.c:57> [see 17]
 @end group
 @end example
- 
+
 
 @node Cross-References
 @chapter Cross-Reference Output.
@@ -1051,12 +1053,120 @@ listing of type names defined by @code{typedef} keyword.
 
 @node Configuration
 @chapter Configuration Files and Variables.
-     As shown in the previous chapters, GNU @command{cflow} is highly
-configurable.  Different command line options have different effects,
-as specifying new operation modes or altering some aspects of the
-output.  You will likely use some options frequently, while you will
-use others from time to time, or not at all (@xref{Options}, for a
-full list of options).
+     As shown in the previous chapters, GNU @command{cflow} offers a
+rich set of options for fine tuning its operation (@xref{Options},
+for a full list).  You will likely use some of them frequently,
+while using others only from time to time, if at all.
+
+@cindex profile
+@cindex profile search path
+@cindex search path, profile
+@opindex --profile
+@anchor{profile search path}
+     To facilitate its use, GNU @command{cflow} provides a notion of
+profiles.  A @dfn{profile} is a text file containing a set of often
+used command line options.  The option @option{--profile=@var{name}}
+instructs @command{cflow} to read the options from the file
+@var{name}.   If the file does not exist, the program will look for
+file @file{@var{name}.cfo}@footnote{The profile suffix is an abbreviation
+of @dfn{cf}low @dfn{o}ptions.} in a predefined set of directories,
+called @dfn{profile search path}.  By default, these are:
+
+@enumerate 1
+@item
+~/.cflow.d
+@item
+@var{pkgdatadir}/site-init
+@item
+@var{pkgdatadir}/site-init/@value{VERSION}
+@end enumerate
+
+@noindent
+where @var{pkgdatadir} is package data directory, defined when
+compiling the package.  Normally it is @file{/usr/share/cflow} or
+@file{/usr/local/share/cflow}.
+
+     To see the actual search path value, run @code{cflow --help}.
+The value is shown near the end of its output.
+
+@opindex --prepend-path
+     The search path can be modified from the command line.  The option
+@option{--prepend-path=@var{dir}} adds directory @var{dir} @emph{at
+the beginning} of the search path.
+
+     The syntax of a profile is fairly simple: options are separated
+by any amount of whitespace characters (including newlines).  Comments
+are introduced by a hash sign and extend to the end of line.  For
+example:
+
+@example
+@group
+# Sources use gcc extensions
+--profile=gcc
+
+# Request brief output
+--brief
+
+# Preprocess sources
+--cpp='cc -E' -DHAVE_CONFIG_H
+@end group
+@end example
+
+@cindex default profile
+@findex default.cfo
+@opindex -q
+@anchor{default profile}
+     The file name @file{default.cfo} is special: this file is a
+@dfn{default profile}.  At startup, @command{cflow} looks for it in
+the search path and, if found, loads it before processing any command
+line options.  There are, however, two notable exceptions: options
+@option{--prepend-path} and @option{-q} (see below) are always
+processed first, even before loading the default profile, no matter
+where they are placed in the command line.@footnote{The special nature
+of these two command line options means also that they are meaningless
+if used in profiles.  If used in a profile, these two options are
+silently ignored.}
+
+      The @option{-q} option mentioned above disables loading the
+default profile.
+
+@cindex Option cancellation
+     It may sometimes be necessary to cancel the effect of a command
+line option.  For example, you might specify @option{--brief} in your
+profile, but then occasionally need to obtain verbose graph.  To
+cancel the effect of any GNU @command{cflow} option that does not take
+arguments, prepend @samp{no-} to the corresponding long option name.
+Thus, specifying @option{--no-brief} cancels the effect of the
+previous @option{--brief} option.
+
+@menu
+* Language profiles::
+* Legacy configuration::
+@end menu
+
+@node Language profiles
+@section Language profiles
+     GNU @command{cflow} is shipped with several predefined profiles,
+which add support for different variants of the C language.  These are:
+
+@table @code
+@cindex c11, profile
+@item c11
+Support for C11 language standard (ISO/IEC 9899:2011).
+
+@cindex gcc, profile
+@item gcc
+Support for @command{gcc} language extensions.  This includes @code{c11}.
+@end table
+
+@node Legacy configuration
+@section Legacy configuration
+     Previous versions of GNU @command{cflow} (up to and including
+1.7) were using a different configuration approach.  It is considered
+deprecated and is going to be removed in future versions.  Nevertheless,
+for backward compatibility, it is still supported in version
+@value{VERSION}.  These legacy configuration techniques are discussed
+in this section.
 
 @vindex CFLOW_OPTIONS
 @cindex @file{.profile}
@@ -1067,57 +1177,22 @@ if you set @code{CFLOW_OPTIONS="--format=posix --cpp"} in your
 @option{--format=posix} and @option{--cpp} had been specified before
 any explicit options.
 
-@cindex Configuration file
+@cindex Legacy configuration file
 @vindex CFLOWRC
 @cindex @file{.cflowrc}
      There is also another possibility to specify your default
-options.  After incorporating eventual content of @env{CFLOW_OPTIONS}
-variable, @command{cflow} checks the value of the environment variable
+options.  After processing the @env{CFLOW_OPTIONS} variable,
+@command{cflow} checks the value of the environment variable
 @env{CFLOWRC}.  This value, if not empty, specifies the name of
-the @dfn{configuration file} to read.  If @env{CFLOWRC} is not defined or
-is empty, the program attempts to read file @file{.cflowrc} in the
-user's home directory.  It is not an error if any of these
-files does not exist.  However, if the file does exist but cannot be
-processed, @command{cflow} will issue an explicit error message.
+the @dfn{configuration file} to read.  Otherwise, the program attempts
+to read file @file{.cflowrc} in the user's home directory.  It is not
+an error if the configuration file does not exist.  However, if it
+does exist but cannot be processed, @command{cflow} will issue an
+explicit error message.
 
-@cindex Configuration file format
-     The configuration file is read line by line.  Empty lines and
-lines beginning with usual @command{shell} comment character
-(@samp{#}) are ignored.  Otherwise, the line is split into @dfn{words},
-the same way @command{shell} does, and the resulting words are
-placed in the command line after any options taken from
-@env{CFLOW_OPTIONS} variable, but before any explicit options.
-
-     Pay attention when using such options as @option{-D} in the
-configuration file.  The value of the @option{-D} option will be added to
-the preprocessor command line and will be processed by the shell, so
-be careful to properly quote its argument.  The rule of thumb is:
-``@i{use the same quoting you would have used in the shell command line}''.
-For example, to run @command{cc -E} as a preprocessor, you can use the
-following configuration file:
-
-@example
-@group
---cpp='cc -E'
--DHAVE_CONFIG_H
--D__extension__\\\(c\\\)=
-@end group
-@end example
-
-@cindex __extension__()
-     By the way, the above example shows a way of coping
-with the @samp{__extension__()} construct used by @command{gcc}, i.e. by
-defining it to an empty string.
-
-@cindex Option cancellation
-     It may sometimes be necessary to cancel the effect of a command
-line option.  For example, you might specify @option{--brief} in your
-configuration file, but then occasionally need to obtain verbose
-graph.  To cancel the effect of any GNU @command{cflow} option that does
-not take arguments, prepend @samp{no-} to the corresponding long
-option name.  Thus, specifying @option{--no-brief} cancels the effect
-of the previous @option{--brief} option.
-
+@cindex Legacy configuration file format
+     Legacy configuration file has the same format and is processed
+the same way as @command{cflow} profiles (see above).
 @node Makefiles
 @chapter Using @command{cflow} in Makefiles.
 @cindex @file{Makefile.am}
@@ -1145,21 +1220,22 @@ for which you want to generate a flow chart, add the following statements:
 @example
 @group
 @var{program}_CFLOW_INPUT=$(@var{program}_OBJECTS:.$(OBJEXT)=.c)
-@var{program}.cflow: @var{program}_CFLOW_INPUT cflow.rc Makefile
-	CFLOWRC=@var{path-to-your-cflow.rc} \
-	 cflow -o@var{program}.cflow $(CFLOW_FLAGS) $(DEFS) \
+@var{program}.cflow: @var{program}_CFLOW_INPUT Makefile
+        cflow -o@var{program}.cflow --profile=gcc $(CFLOW_FLAGS) $(DEFS) \
                     $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
-	            $(CPPFLAGS) \
+                    $(CPPFLAGS) \
          $(@var{program}_CFLOW_INPUT)
 @end group
 @end example
 
 @noindent
-Replace @var{program} with program name and
-@var{path-to-your-cflow.rc} with the full file name of your
-@file{cflow.rc} file (if any).  If you do not wish to use
-preprocessing, remove from the @command{cflow} command line all
-variables, except @code{CFLOW_FLAGS}.
+If you do not wish to use preprocessing, remove from the
+@command{cflow} command line all variables, except @code{CFLOW_FLAGS}.
+
+Instead of using a predefined profile (@code{gcc} in the example
+above), you may wish to supply a customized profile in your project.
+If so, use its filename as the argument to the @option{--profile}
+option.  For example: @samp{--profile=$(srcdir)/foo.cfo}.
 
 @item If there are several programs built by this @file{Makefile.am},
 you may wish to add a special rule, allowing to create all flow charts
@@ -1175,15 +1251,13 @@ flowcharts: @var{prog1}.cflow @var{prog2}.cflow ...
 
 @example
 @group
-EXTRA_DIST=cflow.rc
-
 CFLOW_FLAGS=-i^s
 cflow_CFLOW_INPUT=$(cflow_OBJECTS:.$(OBJEXT)=.c)
-cflow.cflow: $(cflow_CFLOW_INPUT) cflow.rc Makefile
-	CFLOWRC=$(top_srcdir)/src/cflow.rc \
-	 cflow -ocflow.cflow $(CFLOW_FLAGS) $(DEFS) \
+cflow.cflow: $(cflow_CFLOW_INPUT) Makefile
+        cflow -ocflow.cflow -P$(srcdir)/init --profile=gcc \
+                    $(CFLOW_FLAGS) $(DEFS) \
                     $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
-	            $(CPPFLAGS) \
+                    $(CPPFLAGS) \
          $(cflow_CFLOW_INPUT)
 @end group
 @end example
@@ -1202,89 +1276,94 @@ prefixing the corresponding long option name with a @option{no-}.  This
 feature is provided to cancel default options specified in the
 configuration file.
 
-     In the table below, options with negation counterparts are marked
-with a bullet (@bullet{}).
-
 @table @option
-@cindex @option{-A}
-@cindex @option{--all}
+@opindex -A
+@opindex --all
 @item -A
 @itemx --all
      Produce graphs for all global functions in the program.  Use this
 option if your program contains functions, which are not directly
-reachable from @code{main} (@pxref{start symbol}).
+reachable from @code{main} (@pxref{start symbol}).  If this option
+is used twice, graphs for all global functions (whether top-level or
+not) will be displayed.
 
-@cindex @option{-a}
-@cindex @option{--ansi}
-@cindex @option{--no-ansi}
+@opindex -a
+@opindex --ansi
+@opindex --no-ansi
 @item -a
 @itemx --ansi
-     @bullet{} Assume input to be written in @acronym{ANSI} @code{C}.  Currently
+@itemx --no-ansi
+     Assume input to be written in @acronym{ANSI} @code{C}.  Currently
 this means disabling code that parses @dfn{K&R function
 declarations}.  This might speed up the processing in some cases.
 
-@cindex @option{-b}
-@cindex @option{--brief}
-@cindex @option{--no-brief}
+@opindex -b
+@opindex --brief
+@opindex --no-brief
 @item -b
 @itemx --brief
-     @bullet{} Brief output.  @xref{--brief}.
+@itemx --no-brief
+     Brief output.  @xref{--brief}.
 
-@cindex @option{--cpp}
-@cindex @option{--no-cpp}
+@opindex --cpp
 @anchor{--cpp}
 @item --cpp[=@var{command}]
-     @bullet{} Run the specified preprocessor command.  @xref{Preprocessing}.
+     Run the specified preprocessor command.  @xref{Preprocessing}.
 
-@cindex @option{-D}
-@cindex @option{--define}          
+@opindex --no-cpp
+@item --no-cpp
+     Don't use preprocessor.
+
+@opindex -D
+@opindex --define
 @item -D @var{name}[=@var{defn}]
 @itemx --define=@var{name}[=@var{defn}]
      Predefine @var{name} as a macro.  Implies @option{--cpp}
-(@pxref{Preprocessing}). 
+(@pxref{Preprocessing}).
 
-@cindex @option{-d}
-@cindex @option{--depth}
+@opindex -d
+@opindex --depth
 @item -d @var{number}
 @itemx --depth=@var{number}
      Set the depth at which the flow graph is cut off.  For example,
 @option{--depth=5} means the graph will contain function calls up to
 the 5th nesting level.
 
-@cindex @option{--debug}
+@opindex --debug
 @item --debug[=@var{number}]
      Set debugging level.  The default @var{number} is 1.  Use this option
 if you are developing and/or debugging @command{cflow}.
 
-@cindex @option{--emacs}
-@cindex @option{--no-emacs}
+@opindex --emacs
+@opindex --no-emacs
 @item --emacs
-     @bullet{} Prepend the output with a line telling Emacs to use @code{cflow}
+@itemx --no-emacs
+     Prepend the output with a line telling Emacs to use @code{cflow}
 mode when visiting this file.  Implies @option{--format=gnu}.  @xref{--emacs}.
 
-@cindex @option{-f}
-@cindex @option{--format}
+@opindex -f
+@opindex --format
 @item -f @var{name}
 @itemx --format=@var{name}
      Use given output format @var{name}.  Valid names are @code{gnu}
 (@pxref{GNU Output Format}), @code{posix} (@pxref{POSIX Output
 Format}), and @code{dot} (@pxref{DOT output format}).
 
-@cindex @option{-?}
-@cindex @option{--help}
+@opindex -?
+@opindex --help
 @item -?
 @itemx --help
      Display usage summary with short explanation for each option.
 
-@cindex @option{-I}
-@cindex @option{--include-dir}     
+@opindex -I
+@opindex --include-dir
 @item -I @var{dir}
 @itemx --include-dir=@var{dir}
      Add the directory @var{dir} to the list of directories to be
 searched for header files.  Implies @option{--cpp} (@pxref{Preprocessing}).
 
-@cindex @option{-i}
-@cindex @option{--include}
+@opindex -i
+@opindex --include
 @item -i @var{spec}
 @itemx --include=@var{spec}
      Control the number of included symbols.  @var{Spec} is a string
@@ -1314,82 +1393,107 @@ include in the output.  Valid @var{spec} symbols are:
 
 For more information, @xref{Symbols}.
 
-@cindex @option{-l}     
+@opindex -l
 @item -l
      @xref{--print-level}.
 
-@cindex @option{--level-indent}     
+@opindex --level-indent
 @item --level-indent=@var{string}
      Use @var{string} when indenting to each new level.  @xref{ASCII Tree}.
 
-@cindex @option{-m}
-@cindex @option{--main}
-@cindex @option{--start}
+@opindex -m
+@opindex --main
+@opindex --start
 @item -m @var{name}
 @itemx --main=@var{name}
 @itemx --start=@var{name}
      Assume main function to be called @var{name}.  Multiple main
 function can be specified.  @xref{start symbol}.
 
-@cindex @option{--no-main}
+@opindex --no-main
 @item --no-main
      Assume there's no main function in the program.  This option has
 the same effect as @option{--all}, except that, if the program defines
 the @code{main} function, it will be treated as any other functions.
 
-@cindex @option{-n}
-@cindex @option{--number}
-@cindex @option{--no-number}
+@opindex -n
+@opindex --number
+@opindex --no-number
 @item -n
 @itemx --number
-     @bullet{} Print line numbers.  @xref{--number}.
+@itemx --no-number
+     Print line numbers.  @xref{--number}.
 
-@cindex @option{-o}
-@cindex @option{--output}     
+@opindex -o
+@opindex --output
 @item -o @var{file}
 @itemx --output=@var{file}
      Set output file name.  Default is @samp{-}, meaning standard output.
 
-@cindex @option{--omit-arguments}
+@opindex --omit-arguments
 @item --omit-arguments
-     @bullet{} Do not print argument lists in function
-declarations.  @xref{omit signature parts}. 
+@itemx --no-omit-arguments
+     Do not print argument lists in function
+declarations.  @xref{omit signature parts}.
 
-@cindex @option{--omit-symbol-names}
+@opindex --omit-symbol-names
 @item --omit-symbol-names
-     @bullet{} Do not print symbol names in declarations.  @xref{omit
+@itemx --no-omit-symbol-names
+     Do not print symbol names in declarations.  @xref{omit
 signature parts}.  This option is turned on in @samp{posix} output
-mode (@pxref{POSIX Output Format}.
-          
-@cindex @option{-r}
-@cindex @option{--reverse}
-@cindex @option{--no-reverse}
+mode (@pxref{POSIX Output Format}).
+
+@opindex --prepend-path
+@item --prepend-path=@var{dir}
+     Add @var{dir} at the beginning of the profile search path.
+@xref{profile search path}.  The argument can be either a single
+directory name, or a list of directory names separated with colons.
+This option is processed before any other options and before loading
+any profiles.  It is ignored if used in a profile.
+
+@opindex --profile
+@item --profile=@var{name}
+     Read options from the @command{cflow} profile @var{name}.  The
+argument is either a name of an existing file, or a base name of the
+profile.  In the latter case, @command{cflow} will look for file
+@file{@var{name}.cfo} in the @dfn{profile search path}.
+@xref{Configuration}, for a detailed discussion
+
+@opindex -q
+     Don't read the default profile (@pxref{default profile}).  This
+option is processed before any other options and before loading any
+profiles.  It is ignored if used in a profile.
+
+@opindex -r
+@opindex --reverse
+@opindex --no-reverse
 @item -r
 @itemx --reverse
-     @bullet{} Print reverse call graph.  @xref{Direct and Reverse}.
+@itemx --no-reverse
+     Print reverse call graph.  @xref{Direct and Reverse}.
 
-@cindex @option{-x}
-@cindex @option{--xref}
-@cindex @option{--no-xref}
+@opindex -x
+@opindex --xref
+@opindex --no-xref
 @item -x
 @itemx --xref
-     @bullet{} Produce cross-reference listing only.  @xref{Cross-References}.
+@itemx --no-xref
+     Produce cross-reference listing only.  @xref{Cross-References}.
 
-@cindex @option{-p}
-@cindex @option{--pushdown}     
+@opindex -p
+@opindex --pushdown
 @item -p @var{number}
 @itemx --pushdown=@var{number}
      Set initial token stack size to @var{number} tokens.  Default is
 64.  The token stack grows automatically when it needs to accommodate
 more tokens than its current size, so it is seldom necessary to
-use this option. 
+use this option.
 
-@cindex @option{--preprocess}
 @item --preprocess[=@var{command}]
      Run the specified preprocessor command.  @xref{--cpp}.
 
-@cindex @option{-s}
-@cindex @option{--symbol}     
+@opindex -s
+@opindex --symbol
 @item -s @var{sym}:@var{class}
 @itemx --symbol=@var{sym}:@var{class}
 @itemx --symbol=@var{newsym}:=@var{oldsym}
@@ -1404,64 +1508,68 @@ accepted.  @xref{Syntactic classes}.
 @var{newsym} as an alias to @var{oldsym}.  @xref{Symbol aliases}.
 
      @xref{GCC Initialization}, for a practical example of using
-this option.     
+this option.
 
-@cindex @option{-S}
-@cindex @option{--use-indentation}
-@cindex @option{--no-use-indentation}
+@opindex -S
+@opindex --use-indentation
+@opindex --no-use-indentation
 @item -S
 @itemx --use-indentation
-     @bullet{} Use source file indentation as a hint.  Currently this means that
+@itemx --no-use-indentation
+     Use source file indentation as a hint.  Currently this means that
 the closing curly brace (@samp{@}}) in the column zero forces
 @command{cflow} to close current function definition.  Use this option
 sparingly, it may cause misinterpretation of some sources.
 
-@cindex @option{-U}
-@cindex @option{--undefine}
+@opindex -U
+@opindex --undefine
 @item -U @var{name}
 @itemx --undefine=@var{name}
      Cancel any previous definition of @var{name}.  Implies
 @option{--cpp} (@pxref{Preprocessing}).
 
-@cindex @option{--print-level}
-@cindex @option{-l}
-@cindex @option{--no-print-level}
-@item --print-level
-@itemx -l
+@opindex --print-level
+@opindex -l
+@opindex --no-print-level
+@item -l
+@itemx --print-level
+@itemx --no-print-level
 @anchor{--print-level}
-     @bullet{} Print nesting level along with the call graph.  The level is
+     Print nesting level along with the call graph.  The level is
 printed after output line number (if @option{--number} or
 @option{--format=posix} is used, enclosed in curly braces.
 
-@cindex @option{-T}
-@cindex @option{--tree}
-@cindex @option{--no-tree}
+@opindex -T
+@opindex --tree
+@opindex --no-tree
 @item -T
 @itemx --tree
-     @bullet{} Use ASCII art to print graph.  @xref{ASCII Tree}.
+@itemx --no-tree
+     Use ASCII art to print graph.  @xref{ASCII Tree}.
 
-@cindex @option{--target}
+@opindex --target
 @item --target=@var{sym}
      Show only graphs leading from start symbols to this function.
 Multiple options are allowed.  @xref{start symbol}.
 
-@cindex @option{--usage}
+@opindex --usage
 @item --usage
      Give a short usage message.
 
-@cindex @option{-v}
-@cindex @option{--verbose}
-@cindex @option{--no-verbose}
+@opindex -v
+@opindex --verbose
+@opindex --no-verbose
 @item -v
 @itemx --verbose
-     @bullet{} Verbosely list any errors encountered in the input files.  The
+@itemx --no-verbose
+     Verbosely list any errors encountered in the input files.  The
 @command{cflow} notion of an error does not match that of @code{C}
 compiler, so by default error messages are turned off.  It is useful to
 enable them if you suspect that @command{cflow} misinterprets the
 sources.
 
-@cindex @option{-V}
-@cindex @option{--version}
+@opindex -V
+@opindex --version
 @item -V
 @itemx --version
      Print program version.
@@ -1583,7 +1691,3 @@ This is a general index of all issues discussed in this manual
 @printindex cp
 
 @bye
-
-
-
-

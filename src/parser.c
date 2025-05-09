@@ -65,8 +65,8 @@ static TOKSTK tok;
 static TOKSTK *token_stack;
 static int tos;
 static int curs;
-int token_stack_length = 64;
-int token_stack_increase = 32;
+unsigned token_stack_length = 64;
+unsigned token_stack_increase = 32;
 static int need_space;
 
 void mark(Stackpos);

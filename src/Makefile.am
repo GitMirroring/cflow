@@ -29,10 +29,16 @@ cflow_SOURCES = \
  parser.c\
  parser.h\
  posix.c\
- rc.c\
  symbol.c\
  wordsplit/wordsplit.c\
- wordsplit/wordsplit.h
+ wordsplit/wordsplit.h\
+ parseopt/parseconf.h\
+ parseopt/parseopt.c\
+ parseopt/parseopt.h\
+ parseopt/optset.c\
+ parseopt/help.c\
+ parseopt/wordwrap.c\
+ parseopt/wordwrap.h
 
 localedir = $(datadir)/locale
 
@@ -40,16 +46,23 @@ LDADD=../gnu/libgnu.a @LIBINTL@
 AM_CPPFLAGS=\
  -I$(top_srcdir)/gnu -I../ -I../gnu\
  -I$(srcdir)/wordsplit\
- -DLOCALEDIR=\"$(localedir)\"
+ -I$(srcdir)/parseopt\
+ -DLOCALEDIR=\"$(localedir)\"\
+ -DPKGDATADIR=\"$(pkgdatadir)\"
+
 AM_LFLAGS=-dvp
-EXTRA_DIST = cflow.rc
+EXTRA_DIST = init/c11.cfo init/gcc.cfo
+
+initdir=$(pkgdatadir)/$(VERSION)
+init_DATA = init/c11.cfo init/gcc.cfo
 
 CFLOW=$(abs_builddir)/cflow
 CFLOW_FLAGS=-i^s --brief
 cflow_CFLOW_INPUT=$(cflow_OBJECTS:.@OBJEXT@=.c)
-cflow.cflow: $(cflow_CFLOW_INPUT) cflow.rc Makefile
-	$(AM_V_GEN)CFLOWRC=$(top_srcdir)/src/cflow.rc \
-	 $(CFLOW) -ocflow.cflow --cpp="$(CC) -E" $(CFLOW_FLAGS) $(DEFS) \
+cflow.cflow: $(cflow_CFLOW_INPUT) Makefile
+	$(AM_V_GEN)\
+	 $(CFLOW) -ocflow.cflow -P$(srcdir)/init --profile=gcc \
+                  --cpp="$(CC) -E" $(CFLOW_FLAGS) $(DEFS) \
                   $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
 	          $(CPPFLAGS) \
          $(cflow_CFLOW_INPUT)

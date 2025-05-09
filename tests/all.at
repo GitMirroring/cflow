@@ -16,7 +16,7 @@
 
 AT_BANNER([all-functions mode])
 
-# Default case: in the absense of mail, --all is assumed
+# Default case: in the absense of main, --all is assumed
 CFLOW_TEST([default],
 [all all-default all00],
 [int

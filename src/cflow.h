@@ -41,6 +41,7 @@
 #define EX_FATAL 1  /* Fatal error */
 #define EX_SOFT  2  /* Some input files cannot be read or parsed */
 #define EX_USAGE 3  /* Command line usage error */
+#define EX_SOFTWARE 4
 
 #define NUMITEMS(a) sizeof(a)/sizeof((a)[0])
 
@@ -163,15 +164,15 @@ extern int reverse_tree;
 extern int out_line;
 extern char *start_name;
 extern int all_functions;
-extern int max_depth;
+extern unsigned max_depth;
 extern int emacs_option;
 extern int debug;
 extern int preprocess_option;
 extern int omit_arguments_option;
 extern int omit_symbol_names_option;
 
-extern int token_stack_length;
-extern int token_stack_increase;
+extern unsigned token_stack_length;
+extern unsigned token_stack_increase;
 
 extern int symbol_count;
 extern unsigned input_file_count;
@@ -220,7 +221,7 @@ int get_token(void);
 int source(char *name);
 void init_lex(int debug_level);
 void set_preprocessor(const char *arg);
-void pp_option(const char *arg);
+void pp_option(int opt, const char *arg);
 
 void init_parse(void);
 int yyparse(void);
