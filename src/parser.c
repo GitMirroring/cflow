@@ -26,6 +26,7 @@ typedef struct {
      enum storage storage;
 } Ident;
 
+void skip_declaration(void);
 void parse_declaration(Ident*, int);
 void parse_variable_declaration(Ident*, int);
 void parse_function_declaration(Ident*, int);
@@ -516,6 +517,9 @@ yyparse()
 	  case TYPEDEF:
 	       parse_typedef();
 	       break;
+	  case DECLARATION:
+	       skip_declaration();
+	       break;
 	  case EXTERN:
 	       identifier.storage = ExplicitExternStorage;
 	       nexttoken();
@@ -582,6 +586,14 @@ parse_declaration(Ident *ident, int parm)
      delete_parms(parm_level);
 }
 
+void
+skip_declaration(void)
+{
+     if (skip_balanced('(', ')', 0) == -1)
+	  file_error(_("unexpected end of file in declaration"), NULL);
+     if (tok.type != ';')
+	  putback();
+}
 
 void
 expression()

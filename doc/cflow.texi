@@ -6,6 +6,7 @@
 @setchapternewpage odd
 
 @defcodeindex op
+@defcodeindex kw
 
 @syncodeindex fn cp
 @syncodeindex vr cp
@@ -13,6 +14,7 @@
 @syncodeindex pg cp
 @syncodeindex tp cp
 @syncodeindex op cp
+@syncodeindex kw cp
 
 @include version.texi
 @include rendition.texi
@@ -717,15 +719,32 @@ sections.
 in the C code this symbol can legitimately appear.  There are
 following classes:
 
-@table @asis
+@table @code
+@kwindex declaration
+@item declaration
+This keyword starts a declaration of its own.  It is followed by an
+opening parenthesis, arbitrary list of expressions, closing
+parenthesis and optional semicolon.
+
+The @code{declaration} class is designed for use with such entities as
+C11 @code{_Static_assert} keyword.
+
+@kwindex identifier
+@item identifier
+A C identifier.
+
+@kwindex keyword
+@kwindex kw
 @item keyword
 @itemx kw
 A keyword, like @samp{if}, @samp{when} etc.
 
+@kwindex modifier
 @item modifier
 Type modifier, i.e. the symbol appearing after a data type to modify its
 meaning, like @samp{*}.
 
+@kwindex qualifier
 @item qualifier
 Declaration qualifier.  Can appear both before C declaration (much like
 @samp{static} or @samp{extern}) and after a data type (like
@@ -739,12 +758,11 @@ as a qualifier:
 --symbol __extension__:qualifier
 @end example
 
-@item identifier
-A C identifier.
-
+@kwindex type
 @item type
 A C data type, like @samp{int}, @samp{char}, etc.
 
+@kwindex wrapper
 @item wrapper
 @cindex __attribute__
 That has two meanings.  First, it can be used to declare parameter
@@ -1371,22 +1389,29 @@ consisting of characters, specifying what class of symbols to
 include in the output.  Valid @var{spec} symbols are:
 
 @table @asis
+@kwindex -
+@kwindex ^
 @item - (dash)
 @itemx ^
      Exclude symbols denoted by the following letters.
 
+@kwindex +
 @item +
      Include symbols denoted by the following letters (default).
 
+@kwindex _
 @item _ (underscore)
      Symbols whose names begin with an underscore.
 
+@kwindex s
 @item s
      Static symbols.
 
+@kwindex t
 @item t
      Typedefs (for cross-references only, @pxref{Cross-References}).
 
+@kwindex x
 @item x
      All data symbols, both external and static.
 @end table

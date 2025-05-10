@@ -127,6 +127,7 @@ static struct option_type symbol_optype[] = {
      { "type", 1, TYPE },
      { "wrapper", 1, PARM_WRAPPER },
      { "qualifier", 1, QUALIFIER },
+     { "declaration", 1, DECLARATION },
      { 0 },
 };
 

@@ -8,5 +8,5 @@
 --symbol _Generic:wrapper
 --symbol _Imaginary:qualifier
 --symbol _Noreturn:qualifier
---symbol _Static_assert:keyword
+--symbol _Static_assert:declaration
 --symbol _Thread_local:type

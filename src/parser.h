@@ -34,7 +34,8 @@ enum {
      TYPE,
      STRING,
      PARM_WRAPPER,
-     QUALIFIER
+     QUALIFIER,
+     DECLARATION
 };
 
 typedef struct {
