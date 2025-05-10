@@ -13,31 +13,60 @@
 .\"
 .\" You should have received a copy of the GNU General Public License
 .\" along with Cflow.  If not, see <http://www.gnu.org/licenses/>.
-.TH CFLOW 1 "February 10, 2019" "CFLOW"
+.TH CFLOW 1 "May 10, 2025" "CFLOW"
 .SH NAME
 cflow \- generate a C-language flowgraph
 .SH SYNOPSIS
 .nh
 .na
-\fBcflow\fB [\fB\-ASTrxablnv\fR] [\fB\-d\fR \fINUMBER\fR]\
- [\fB\-f\fR \fINAME\fR] [\fB\-i\fR \fICLASSES\fR] [\fB\-o\fR \fIFILE\fR]\
- [\fB\-D\fR \fINAME\fR[\fB=\fIDEFN\fR]] [\fB\-I\fR \fIDIR\fR]\
- [\fB\-m\fR \fINAME\fR] [\fB\-p\fR \fINUMBER\fR]\
- [\fB\-s\fR \fISYMBOL\fB:\fR[\fB=\fR]\fITYPE\fR] [\fB\-U\fR \fINAME\fR]\
- [\fB\-\-all\fR] [\fB\-\-depth=\fINUMBER\fR] [\fB\-\-format=\fINAME\fR]\
- [\fB\-\-include=\fICLASSES\fR] [\fB\-\-output=\fIFILE\fR]\
- [\fB\-\-reverse\fR] [\fB\-\-xref\fR] [\fB\-\-ansi\fR]\
- [\fB\-\-define=\fINAME\fR[\fB=DEFN\fR]]\
- [\fB\-\-include\-dir=\fIDIR\fR] [\fB\-\-main=\fINAME\fR] [\fB\-\-no\-main\fR]\
- [\fB\-\-pushdown=\fINUMBER\fR] [\fB\-\-preprocess\fR[\fB=\fICOMMAND\fR]]\
- [\fB\-\-cpp\fR[\fB=\fICOMMAND\fR]]\
- [\fB\-\-symbol=\fISYMBOL\fB:\fR[\fB=\fR]\fITYPE\fR]\
- [\fB\-\-use\-indentation\fR] [\fB\-\-undefine=\fINAME\fR]\
- [\fB\-\-brief\fR] [\fB\-\-emacs\fR] [\fB\-\-print\-level\fR]\
+\fBcflow\fB\
+ [\fB\-ADIPSTUabdfilmnopqrsvx\fR]\
+ [\fB\-D \fINAME\fR[\fB=\fIDEFN\fR]]\
+ [\fB\-I \fIDIR\fR]\
+ [\fB\-P \fIDIR\fR]\
+ [\fB\-U \fINAME\fR]\
+ [\fB\-d \fINUMBER\fR]\
+ [\fB\-f \fINAME\fR]\
+ [\fB\-i \fICLASSES\fR]\
+ [\fB\-m \fINAME\fR]\
+ [\fB\-o \fIFILE\fR]\
+ [\fB\-p \fINUMBER\fR]\
+ [\fB\-s \fISYMBOL\fB:\fR[\fB=\fR]\fITYPE\fR]\
+ [\fB\-\-all\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBansi\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBbrief\fR]\
+ [\fB\-\-cpp=\fICOMMAND\fR]\
+ [\fB\-\-debug=\fR[\fINUMBER\fR]]\
+ [\fB\-\-define=\fINAME\fR[\fB=\fIDEFN\fR]]\
+ [\fB\-\-depth=\fINUMBER\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBemacs\fR]\
+ [\fB\-\-format=\fINAME\fR]\
+ [\fB\-\-include=\fICLASSES\fR]\
+ [\fB\-\-include\-dir=\fIDIR\fR]\
  [\fB\-\-level\-indent=\fIELEMENT\fR]\
- [\fB\-\-number\fR] [\fB\-\-omit\-arguments\fR]\
- [\fB\-\-omit\-symbol\-names\fR] [\fB\-\-tree\fR]\
- [\fB\-\-debug\fR[\fB=\fINUMBER\fR]] [\fB\-\-verbose\fR] \fBFILE\fR...
+ [\fB\-\-main=\fINAME\fR]\
+ [\fB\-\-no\-cpp\fR]\
+ [\fB\-\-no\-main\fR]\
+ [\fB\-\-no\-preprocess\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBnumber\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBomit\-arguments\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBomit\-symbol\-names\fR]\
+ [\fB\-\-output=\fIFILE\fR]\
+ [\fB\-\-prepend\-path=\fIDIR\fR]\
+ [\fB\-\-preprocess=\fB[\fICOMMAND\fR]]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBprint\-level\fR]\
+ [\fB\-\-profile=\fIFILE\fR]\
+ [\fB\-\-pushdown=\fINUMBER\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBreverse\fR]\
+ [\fB\-\-start=\fINAME\fR]\
+ [\fB\-\-symbol=\fISYMBOL\fB:\fR[\fB=\fR]\fITYPE\fR]\
+ [\fB\-\-target=\fINAME\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBtree\fR]\
+ [\fB\-\-undefine=\fINAME\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBuse\-indentation\fR]\
+ [\fB\-\-\fR[\fBno\-\fR]\fBverbose\fR]\
+ [\fB\-\-xref\fR]\
+ [\fIFILE\fR]...
 .PP
 \fBcflow\fR [\fB\-?V\fR] [\fB\-\-help\fR] [\fB\-\-usage\fR] [\fB\-\-version\fR]
 .ad
@@ -82,8 +111,8 @@ is not limited.
 Set debugging level.
 .TP
 \fB\-f\fR, \fB\-\-format=\fINAME\fR
-Use given output format \fINAME\fR. Valid names are \fBgnu\fR (the
-default) and \fBposix\fR.
+Use given output format \fINAME\fR. Valid names are \fBdot\fR (DOT
+language), \fBgnu\fR (the default) and \fBposix\fR.
 .TP
 \fB\-i\fR, \fB\-\-include=\fICLASSES\fR
 Include specified classes of symbols.  The
@@ -91,7 +120,7 @@ Include specified classes of symbols.  The
 symbol excludes the classes that follow it.  Valid classes are:
 .RS
 .TP
-.BR _  (underscore)
+.BR _  " (underscore)"
 Symbols whose names begin with an underscore.
 .TP
 .B s
@@ -107,17 +136,59 @@ All data symbols, both external and static
 \fB\-o\fR, \fB\-\-output=\fIFILE\fR
 Set output file name (default is \fB\-\fR, meaning stdout).
 .TP
-\fB\-r\fR, \fB\-\-reverse\fR
-Print reverse call tree.
-.TP
-\fB\-\-no\-reverse\fR
-Disable the effect of the previous \fB\-\-reverse\fR option.
+.BR \-r ", " \-\- [ no- ] reverse
+Print (don't print) reverse call tree.
 .TP
 \fB\-x\fR, \fB\-\-xref\fR
 Produce cross-reference listing only.
 .TP
 \fB\-v\fR, \fB\-\-verbose\fR
 Enable verbose error diagnostics.
+.TP
+\fB\-\-no\-verbose\fR
+Cancel effect of any prior \fB\-\-verbose\fR options.
+.SS Program initialization
+These options manipulate cflow profiles.  A \fIprofile\fR is a set of
+\fBcflow\fR options intended to be applied together.  Profiles are used,
+among others, to provide settings for specific versions of the C
+language.
+.PP
+Each profile is given a unique name and stored in a file named
+.IB NAME .cfo
+located in \fIprofile search path\fR.  The default search path is
+determined at compile time, and normally consists of the following
+directories:
+.TP
+.B ~/.cflow.d
+(\fB~/\fR stands for the user home directory)
+.TP
+.B /usr/share/cflow/site-init
+.TP
+.BI /usr/share/cflow/VERSION
+(\fIVERSION\fR is the version of \fBcflow\fR)
+.PP
+Examine the output of the
+.B cflow --help
+command, to obtain the search path used by your version of
+.BR cflow .
+.TP
+\fB\-P\fR, \fB\-\-prepend\-path=\fIDIR\fR
+Add \fIDIR\fR at the beginning of the profile search path.
+.TP
+.BI \-\-profile= NAME
+Read options from the named \fIprofile\fR.  A profile is a text file
+containing a set of \fBcflow\fR options.  This option causes lookup
+of the file
+.IB NAME .cfo
+in profile search path.  The file is read, and all options from
+it processed as though they appeared in that point of the command line.
+.TP
+.B \-q
+Don't load default profile.
+.IP
+Default profile is stored in file \fBdefault.cfo\fR, located in the
+search path.  Unless the \fB\-q\fR option is given, that file is
+processed at startup.
 .SS Parser control
 .TP
 \fB\-a\fR, \fB\-\-ansi\fR
@@ -133,17 +204,6 @@ Predefine \fINAME\fR as a macro.
 Add the directory \fIDIR\fR to the list of directories to be searched
 for header files.
 .TP
-\fB\-m\fR, \fB\-\-main=\fINAME\fR
-Assume main function is \fINAME\fR
-.TP
-\fB\-\-no\-main\fR
-Assume there's no main function in the program.  This option has the
-same effect as \fB\-\-all\fR, except that, if the program do define
-the \fBmain\fR function, it will be treated as any other functions,
-i.e. it will not be placed at the top of output, but in its
-place as per the lexicographic ordering of function names.  See also the
-description of \fB\-\-all\fR.
-.TP
 \fB\-p\fR, \fB\-\-pushdown=\fINUMBER\fR
 Set initial token stack size to \fINUMBER\fR.
 .TP
@@ -156,13 +216,14 @@ Disable preprocessing.
 \fB\-s\fR, \fB\-\-symbol=\fISYMBOL\fB:\fR[\fB=\fR]\fITYPE\fR
 Register \fISYMBOL\fR with given \fITYPE\fR, or define an alias (if
 \fB:=\fR is used). Valid types are:
-.BR keyword (or kw ), 
+.BR keyword " (or " kw ),
 .BR modifier ,
 .BR qualifier ,
 .BR identifier ,
 .BR type ,
+.BR wrapper ,
 and
-.BR wrapper .
+.BR declaration .
 Any unambiguous abbreviation of the above is also accepted.
 .TP
 \fB\-S\fR, \fB\-\-use\-indentation\fR
@@ -170,6 +231,10 @@ Rely on indentation to solve suspicious constructs.
 .TP
 \fB\-\-no\-use\-indentation\fR
 Don't use indentation in parsing (default).
+.TP
+\fB\-\-target=\fINAME\fR
+Show only graphs leading from start symbols to this function; multiple
+options are allowed.
 .TP
 \fB\-U\fR, \fB\-\-undefine=\fINAME\fR
 Cancel any previous definition of \fINAME\fR.
@@ -179,12 +244,12 @@ Cancel any previous definition of \fINAME\fR.
 Produce graphs for all global functions in the program.  Use this
 option if your program contains functions which are not directly
 reachable from \fBmain()\fR.
-.sp
-The output consist of separate flow graphs for each top-level function
+.IP
+Output consists of separate flow graphs for each top-level function
 defined in the program.  These graphs will be placed after the graph
 for \fBmain()\fR (if it exists), and will be ordered lexicographically by
 the function name.
-.sp
+.IP
 If used twice, graphs for all global functions (whether top-level or
 not) will be displayed.
 .TP
@@ -208,6 +273,19 @@ Don't print nesting level.
 .TP
 \fB\-\-level\-indent=\fIELEMENT\fR
 Control graph appearance.
+.TP
+\fB\-m\fR, \fB\-\-main=\fINAME\fR
+Assume main function is \fINAME\fR.  This option can be given multiple
+times. A separate graph will be drawn for each function given as its
+argument.
+.TP
+\fB\-\-no\-main\fR
+Assume there's no main function in the program.  This option has the
+same effect as \fB\-\-all\fR, except that, if the program do define
+the \fBmain\fR function, it will be treated as any other functions,
+i.e. it will not be placed at the top of output, but in its
+place as per the lexicographic ordering of function names.  See also the
+description of \fB\-\-all\fR.
 .TP
 \fB\-n\fR, \fB\-\-number\fR
 Print line numbers.
@@ -264,11 +342,11 @@ found at:
 .in +4
 .B http://www.gnu.org/software/cflow/manual
 .SH AUTHORS
-Sergey Poznyakoff
+Sergey Poznyakoff <gray@gnu.org>.
 .SH "BUG REPORTS"
 Report bugs to <bug\-cflow@gnu.org>.
 .SH COPYRIGHT
-Copyright \(co 2014-2021 Sergey Poznyakoff
+Copyright \(co 2014-2025 Sergey Poznyakoff
 .br
 .na
 License GPLv3+: GNU GPL version 3 or later <http://gnu.org/licenses/gpl.html>
@@ -283,4 +361,3 @@ There is NO WARRANTY, to the extent permitted by law.
 .\" time-stamp-end: "\""
 .\" time-stamp-line-limit: 20
 .\" end:
-
