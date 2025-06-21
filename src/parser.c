@@ -1,11 +1,11 @@
 /* This file is part of GNU cflow
    Copyright (C) 1997-2025 Sergey Poznyakoff
- 
+
    GNU cflow is free software; you can redistribute it and/or modify
    it under the terms of the GNU General Public License as published by
    the Free Software Foundation; either version 3 of the License, or
    (at your option) any later version.
- 
+
    GNU cflow is distributed in the hope that it will be useful,
    but WITHOUT ANY WARRANTY; without even the implied warranty of
    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
@@ -44,7 +44,7 @@ int dirdcl(Ident*);
 void skip_struct();
 Symbol *get_symbol(char *name);
 void maybe_parm_list(int *parm_cnt_return);
-    
+
 void call(char*, int);
 void reference(char*, int);
 
@@ -159,7 +159,7 @@ token_type_str(int t)
 	  return "PARM_WRAPPER";
      case QUALIFIER:
 	  return "QUALIFIER";
-     }	  
+     }
      if (isprint(t))
 	  snprintf(buf, sizeof(buf), "'%c'(%d)", t, t);
      else
@@ -184,7 +184,7 @@ debugtoken(TOKSTK *t, char *fmt, ...)
      if (debug > 1) {
 	  va_list ap;
 	  int i;
-	  
+
 	  if (fmt) {
 	       va_start(ap, fmt);
 	       vfprintf(stderr, fmt, ap);
@@ -276,7 +276,7 @@ cleanup_stack()
 {
      int delta = tos - curs;
 
-     if (delta > 0) 
+     if (delta > 0)
 	  memmove(token_stack, token_stack+curs, delta*sizeof(token_stack[0]));
      else if (delta < 0) /* Invalid input */
 	  delta = 0;
@@ -294,7 +294,7 @@ int
 nexttoken()
 {
      int type;
-     
+
      if (curs == tos) {
 	  type = get_token();
 	  tokpush(type, line_num, yylval.str);
@@ -334,7 +334,7 @@ void
 save_token(TOKSTK *tokptr)
 {
      int len;
-    
+
      switch (tokptr->type) {
      case IDENTIFIER:
      case TYPE:
@@ -342,16 +342,16 @@ save_token(TOKSTK *tokptr)
      case PARM_WRAPPER:
      case WORD:
      case QUALIFIER:
-	  if (need_space) 
+	  if (need_space)
 	       obstack_1grow(&text_stk, ' ');
 	  len = strlen(tokptr->token);
 	  obstack_grow(&text_stk, tokptr->token, len);
 	  need_space = 1;
 	  break;
      case MODIFIER:
-	  if (need_space) 
+	  if (need_space)
 	       obstack_1grow(&text_stk, ' ');
-	  if (tokptr->token[0] == '*') 
+	  if (tokptr->token[0] == '*')
 	       need_space = 0;
 	  else
 	       need_space = 1;
@@ -366,7 +366,7 @@ save_token(TOKSTK *tokptr)
 	  need_space = 1;
 	  break;
      case '(':
-	  if (need_space) 
+	  if (need_space)
 	       obstack_1grow(&text_stk, ' ');
 	  obstack_1grow(&text_stk, tokptr->type);
 	  need_space = 0;
@@ -382,14 +382,14 @@ save_token(TOKSTK *tokptr)
 	  break;
      case LBRACE:
      case LBRACE0:
-	  if (need_space) 
+	  if (need_space)
 	       obstack_1grow(&text_stk, ' ');
 	  obstack_1grow(&text_stk, '{');
 	  need_space = 1;
 	  break;
      case RBRACE:
      case RBRACE0:
-	  if (need_space) 
+	  if (need_space)
 	       obstack_1grow(&text_stk, ' ');
 	  obstack_1grow(&text_stk, '}');
 	  need_space = 1;
@@ -426,7 +426,7 @@ save_stack_is_empty()
 {
      return save_end <= 0;
 }
-	  
+
 char *
 finish_save_stack(char *name)
 {
@@ -446,7 +446,7 @@ finish_save_stack(char *name)
 	       }
 	       break;
 	  case ')':
-	       if (omit_arguments_option) 
+	       if (omit_arguments_option)
 		    level--;
 	       break;
 	  case IDENTIFIER:
@@ -472,9 +472,56 @@ skip_to(int c)
      }
 }
 
-int
-skip_balanced(int open_tok, int close_tok, int level)
+struct balance_state {
+     int idx;
+     int level;
+     struct balance_state *prev;
+};
+
+static void
+push_balance_state(struct balance_state **ptos, int idx, int level)
 {
+     struct balance_state *state = xmalloc(sizeof(state[0]));
+     state->idx = idx;
+     state->level = level;
+     state->prev = *ptos;
+     *ptos = state;
+}
+
+static void
+pop_balance_state(struct balance_state **ptos, int *idx, int *level)
+{
+     struct balance_state *state = *ptos;
+     *idx = state->idx;
+     *level = state->level;
+     *ptos = state->prev;
+     free(state);
+}
+
+static void
+free_balance_stack(struct balance_state **ptos)
+{
+     int i, j;
+     while (*ptos)
+	  pop_balance_state(ptos, &i, &j);
+}
+
+static int
+find_closing_paren(int open_tok, int level)
+{
+     static char oparen[] = "([{";
+     static char cparen[] = ")]}";
+     int idx;
+     char *p = strchr(oparen,  open_tok);
+     struct balance_state *tos = NULL;
+
+     if (!p) {
+	  error(EX_SOFTWARE, 0, "%s:%d: INTERNAL ERROR: malformed call to %s",
+		__FILE__, __LINE__, __func__);
+	  abort();
+     }
+     idx = p - oparen;
+
      if (level == 0) {
 	  if (nexttoken() != open_tok) {
 	       return 1;
@@ -482,21 +529,37 @@ skip_balanced(int open_tok, int close_tok, int level)
 	  level++;
      }
      while (nexttoken()) {
-	  if (tok.type == LBRACE0 && open_tok == '{')
+	  if (tok.type == LBRACE0)
 	       tok.type = '{';
-	  else if (tok.type == RBRACE0 && close_tok == '}')
+	  else if (tok.type == RBRACE0)
 	       tok.type = '}';
-	  
-	  if (tok.type == open_tok) 
+
+	  if (tok.type == oparen[idx])
 	       level++;
-	  else if (tok.type == close_tok) {
+	  else if (tok.type == cparen[idx]) {
 	       if (--level == 0) {
-		    nexttoken();
-		    return 0;
+		    if (tos == NULL)
+			 return 0;
+		    else
+			 pop_balance_state(&tos, &idx, &level);
 	       }
-	  } 
+	  } else if ((p = strchr(oparen, tok.type)) != NULL) {
+	       push_balance_state(&tos, idx, level);
+	       idx = p - oparen;
+	       level = 1;
+	  }
      }
+     free_balance_stack(&tos);
      return -1;
+}
+
+static inline int
+skip_balanced(int open_tok, int level)
+{
+     int rc = find_closing_paren(open_tok, level);
+     if (rc == 0)
+	  nexttoken();
+     return rc;
 }
 
 int
@@ -559,7 +622,7 @@ is_function()
 	       nexttoken();
 	       continue;
 	  case PARM_WRAPPER:
-	       if (skip_balanced('(', ')', 0) == -1)
+	       if (skip_balanced('(', 0) == -1)
 		    file_error(_("unexpected end of file in declaration"),
 			       NULL);
 	       continue;
@@ -571,7 +634,7 @@ is_function()
 	  }
 	  break;
      }
-     
+
      restore(sp);
      return res;
 }
@@ -579,7 +642,7 @@ is_function()
 void
 parse_declaration(Ident *ident, int parm)
 {
-     if (is_function()) 
+     if (is_function())
 	  parse_function_declaration(ident, parm);
      else
 	  parse_variable_declaration(ident, parm);
@@ -589,7 +652,7 @@ parse_declaration(Ident *ident, int parm)
 void
 skip_declaration(void)
 {
-     if (skip_balanced('(', ')', 0) == -1)
+     if (skip_balanced('(', 0) == -1)
 	  file_error(_("unexpected end of file in declaration"), NULL);
      if (tok.type != ';')
 	  putback();
@@ -608,7 +671,7 @@ expression()
 	  case ';':
 	       return;
 	  case PARM_WRAPPER:
-	       if (skip_balanced('(', ')', 0) == -1) {
+	       if (skip_balanced('(', 0) == -1) {
 		    file_error(_("unexpected end of file in expression"),
 			       NULL);
 		    return;
@@ -630,7 +693,7 @@ expression()
 		    file_error(_("unexpected end of file in expression"),
 			       NULL);
 	       return;
-	    
+
 	  case IDENTIFIER:
 	       name = tok.token;
 	       line = tok.line;
@@ -659,13 +722,13 @@ expression()
 	  case '(':
 	       /* maybe typecast */
 	       if (nexttoken() == TYPE || tok.type == STRUCT) {
-		    if (skip_balanced('(', ')', 1) == -1) {
+		    if (skip_balanced('(', 1) == -1) {
 			 file_error(_("unexpected end of file in expression"),
 				    NULL);
 			 return;
 		    }
 		    if (tok.type == LBRACE || tok.type == LBRACE0) {
-			 if (skip_balanced('{', '}', 1) == -1) {
+			 if (skip_balanced('{', 1) == -1) {
 			      file_error(_("unexpected end of file in expression"),
 					 NULL);
 			      return;
@@ -701,15 +764,15 @@ parse_function_declaration(Ident *ident, int parm)
 	       break;
 	  /*FALLTHROUGH*/
      default:
-	  if (error_recovery) 
+	  if (error_recovery)
 	       nexttoken();
 	  else {
-	       if (verbose) 
+	       if (verbose)
 		    file_error(_("expected `;'"), &tok);
 	       error_recovery = 1;
 	  }
 	  goto restart;
-	  
+
      case ';':
      case ',':
 	  break;
@@ -743,7 +806,16 @@ fake_struct(Ident *ident)
 	  }
 	  putback();
 	  skip_struct();
-	  if (tok.type == IDENTIFIER || tok.type == MODIFIER || tok.type == QUALIFIER) {
+	  if (tok.type == IDENTIFIER || tok.type == MODIFIER ||
+	      tok.type == QUALIFIER)
+	       putback();
+	  else if (tok.type == TYPE) {
+	       /*
+		* Duplicate typedef is allowed as long as both definitions
+		* coincide.  Put the token back as an identifier, so that
+		* dcl parses it correctly.
+		*/
+	       token_stack[curs-1].type = IDENTIFIER;
 	       putback();
 	  } else if (tok.type == '(')
 	       return 0;
@@ -758,7 +830,7 @@ void
 parse_variable_declaration(Ident *ident, int parm)
 {
      Stackpos sp;
-     
+
      mark(sp);
      ident->type_end = -1;
 
@@ -790,15 +862,15 @@ parse_variable_declaration(Ident *ident, int parm)
      }
  again:
      parse_dcl(ident, 0);
-     
- select:    
+
+ select:
      switch (tok.type) {
      case ')':
 	  if (parm)
 	       break;
 	  /*FALLTHROUGH*/
      default:
-	  if (verbose) 
+	  if (verbose)
 	       file_error(_("expected `;'"), &tok);
 	  /* FIXME: should putback() here? */
 	  break;
@@ -875,7 +947,7 @@ void
 parse_knr_dcl(Ident *ident)
 {
      ident->type_end = -1;
-     parse_dcl(ident, !strict_ansi);     
+     parse_dcl(ident, !strict_ansi);
 }
 
 void
@@ -885,16 +957,16 @@ skip_struct()
 	  nexttoken();
      } else if (tok.type == ';')
 	  return;
-     
+
      if (tok.type == LBRACE || tok.type == LBRACE0) {
-	  if (skip_balanced('{', '}', 1) == -1) {
+	  if (skip_balanced('{', 1) == -1) {
 	       file_error(_("unexpected end of file in struct"), NULL);
 	       return;
 	  }
      }
 
      while (tok.type == PARM_WRAPPER) {
-	  if (skip_balanced('(', ')', 0) == -1) {
+	  if (skip_balanced('(', 0) == -1) {
 	      file_error(_("unexpected end of file in struct"), NULL);
 	      return;
 	  }
@@ -905,19 +977,19 @@ void
 parse_typedef()
 {
      Ident ident;
-     
+
      ident.name = NULL;
      ident.type_end = -1;
      ident.parmcnt = -1;
      ident.line = -1;
      ident.storage = AnyStorage;
-     
+
      nexttoken();
      if (!fake_struct(&ident))
 	  putback();
-     
+
      dcl(&ident);
-     if (ident.name) 
+     if (ident.name)
 	  declare_type(&ident);
 }
 
@@ -931,7 +1003,7 @@ parse_dcl(Ident *ident, int maybe_knr)
      save_stack();
      if (ident->name)
 	  declare(ident, maybe_knr);
-     else 
+     else
 	  undo_save_stack();
 }
 
@@ -943,15 +1015,15 @@ dcl(Ident *idptr)
 	       if (idptr && idptr->type_end == -1)
 		    idptr->type_end = curs-1;
 	  } else if (tok.type == PARM_WRAPPER) {
-	       if (skip_balanced('(', ')', 0) == -1) {
+	       if (skip_balanced('(', 0) == -1) {
 		    file_error(_("unexpected end of file in function declaration"),
 			       NULL);
 		    return 1;
 	       }
-	       putback();	       
+	       putback();
 	  } else if (tok.type == IDENTIFIER) {
 	       int type;
-	       
+
 	       while (tok.type == IDENTIFIER)
 		    nexttoken();
 	       type = tok.type;
@@ -1050,9 +1122,13 @@ dirdcl(Ident *idptr)
 	  putback();
 
      while (nexttoken() == '[' || tok.type == '(') {
-	  if (tok.type == '[')
-	       skip_to(']');
-	  else {
+	  if (tok.type == '[') {
+	       if (find_closing_paren('[', 1) == -1) {
+		    file_error(_("unexpected end of file in declaration"),
+			       NULL);
+		    return -1;
+	       }
+	  } else {
 	       maybe_parm_list(parm_ptr);
 	       if (tok.type != ')' && verbose) {
 		    file_error(_("expected `)'"), &tok);
@@ -1064,7 +1140,7 @@ dirdcl(Ident *idptr)
 	  nexttoken(); /* read ')' */
 
      while (tok.type == PARM_WRAPPER) {
-	  if (skip_balanced('(', ')', 0) == -1)
+	  if (skip_balanced('(', 0) == -1)
 	       file_error(_("unexpected end of file in function declaration"),
 			  NULL);
      }
@@ -1086,9 +1162,9 @@ parmdcl(Ident *idptr)
 		    nexttoken();
 	       type = tok.type;
 	       putback();
-	       if (type != MODIFIER) 
+	       if (type != MODIFIER)
 		    break;
-	  } else if (tok.type == ')' || tok.type == ',') 
+	  } else if (tok.type == ')' || tok.type == ',')
 	       return 0;
      }
      if (idptr && idptr->type_end == -1)
@@ -1131,7 +1207,7 @@ maybe_parm_list(int *parm_cnt_return)
 			       &tok);
 	       level = 0;
 	       do {
-		    if (tok.type == '(') 
+		    if (tok.type == '(')
 			 level++;
 		    else if (tok.type == ')') {
 			 if (level-- == 0)
@@ -1150,7 +1226,7 @@ void
 func_body()
 {
      Ident ident;
-     
+
      level++;
      move_parms(level);
      while (level) {
@@ -1217,10 +1293,10 @@ get_knr_args(Ident *ident)
      case TYPE:
      case STRUCT:
 	  /* maybe K&R function definition */
-	  
+
 	  mark(sp);
 	  parmcnt = 0;
-	  
+
 	  for (stop = 0; !stop && parmcnt < ident->parmcnt;
 	       nexttoken()) {
 	       id.type_end = -1;
@@ -1263,7 +1339,7 @@ void
 declare(Ident *ident, int maybe_knr)
 {
      Symbol *sp;
-     
+
      if (ident->storage == AutoStorage) {
 	  undo_save_stack();
 	  sp = install_ident(ident->name, ident->storage);
@@ -1274,7 +1350,7 @@ declare(Ident *ident, int maybe_knr)
 	       sp->level = level;
 	  sp->arity = -1;
 	  return;
-     } 
+     }
 
      if ((ident->parmcnt >= 0
 	  && (!maybe_knr || get_knr_args(ident) == 0)
@@ -1286,7 +1362,7 @@ declare(Ident *ident, int maybe_knr)
 	  /* add_external()?? */
 	  return;
      }
-     
+
      sp = get_symbol(ident->name);
      if (sp->source) {
 	  if (ident->storage == StaticStorage
@@ -1294,11 +1370,11 @@ declare(Ident *ident, int maybe_knr)
 	       sp = install_ident(ident->name, ident->storage);
 	  } else {
 	       if (sp->arity >= 0)
-		    error_at_line(0, 0, filename, ident->line, 
+		    error_at_line(0, 0, filename, ident->line,
 				  _("%s/%d redefined"),
 				  ident->name, sp->arity);
 	       else
-		    error_at_line(0, 0, filename, ident->line, 
+		    error_at_line(0, 0, filename, ident->line,
 				  _("%s redefined"),
 				  ident->name);
 	       error_at_line(0, 0, sp->source, sp->def_line,
@@ -1308,7 +1384,7 @@ declare(Ident *ident, int maybe_knr)
 
      sp->type = SymIdentifier;
      sp->arity = ident->parmcnt;
-     ident_change_storage(sp, 
+     ident_change_storage(sp,
 			  (ident->storage == ExplicitExternStorage) ?
 			  ExternStorage : ident->storage);
      sp->decl = finish_save_stack(ident->name);
@@ -1327,7 +1403,7 @@ void
 declare_type(Ident *ident)
 {
      Symbol *sp;
-     
+
      undo_save_stack();
      sp = lookup(ident->name);
      for ( ; sp; sp = sp->next)
@@ -1349,7 +1425,7 @@ Symbol *
 get_symbol(char *name)
 {
      Symbol *sp = lookup(name) ;
-     
+
      if (sp) {
 	  for (; sp; sp = sp->next) {
 	       if (sp->flag == symbol_start ||
@@ -1429,4 +1505,3 @@ reset_static_caller(void)
 	 (caller->storage == StaticStorage || caller->flag == symbol_local))
 	  caller = NULL;
 }
-

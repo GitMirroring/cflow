@@ -25,3 +25,12 @@ CFLOW_OPT([-v],
 ])
 ])
 
+CFLOW_OPT([-it -x],
+[CFLOW_TEST([duplicate typedef],
+[corner corner2],
+[typedef struct X X;
+typedef struct X { int i; } X;
+],
+[X t prog:2
+])
+])
