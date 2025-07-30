@@ -1434,6 +1434,9 @@ main(int argc, char **argv)
 	  error(EX_SOFTWARE, 0, _("parseopt_getopt failed"));
      parseopt_argv(&po, &argc, &argv);
 
+     if (token_stack_length == 0)
+	  error(EX_USAGE, 0, _("argument to -p cannot be 0"));
+
      if (print_as_tree) {
 	  set_level_indent("0=  "); /* two spaces */
 	  set_level_indent("1=| ");
