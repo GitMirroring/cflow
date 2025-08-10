@@ -1194,6 +1194,7 @@ optfile_lookup(char const *name, struct parseopt_file *pf)
      wordsplit_free(&ws);
 
      if (fd == -1) {
+	  free(file_name);
 	  return OPTFILE_NOENT;
      } else {
 	  struct stat st;
