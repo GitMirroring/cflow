@@ -17,7 +17,9 @@
 %top {
 #include <cflow.h>
 #include <ctype.h>
+#include <fcntl.h>
 #include <parser.h>
+#include <wordsplit.h>
 }
 
 %x comment
@@ -276,10 +278,11 @@ ident()
 }
 
 
-
-char *pp_bin;
-char *pp_opts;
+static char *pp_bin;
 static struct obstack *opt_stack;
+static size_t pp_argc;
+static char **pp_argv;
+static pid_t pp_pid = -1;
 
 void
 set_preprocessor(const char *arg)
@@ -292,64 +295,96 @@ pp_option(int opt, const char *arg)
 {
      if (!opt_stack) {
 	  if (!pp_bin)
-	       pp_bin = CFLOW_PREPROC;
+	       set_preprocessor(CFLOW_PREPROC);
 	  opt_stack = xmalloc(sizeof *opt_stack);
 	  obstack_init(opt_stack);
      }
-     obstack_1grow(opt_stack, ' ');
      obstack_1grow(opt_stack, '-');
      obstack_1grow(opt_stack, opt);
-     obstack_grow(opt_stack, arg, strlen (arg));
+     obstack_grow(opt_stack, arg, strlen (arg) + 1);
 }
 
-void
-pp_finalize()
+static void
+pp_finalize(void)
 {
-     char *s;
-     obstack_1grow(opt_stack, 0);
-     s = obstack_finish(opt_stack);
-     if (!pp_opts)
-	  pp_opts = xstrdup(s);
-     else {
-	  pp_opts = xrealloc(pp_opts, strlen(pp_opts) + strlen(s) + 1);
-	  strcat(pp_opts, s);
+     struct wordsplit ws;
+     size_t i;
+
+     if (pp_argc > 0)
+	  return;
+     
+     if (wordsplit(pp_bin, &ws,
+		   WRDSF_NOVAR | WRDSF_NOCMD | WRDSF_SQUEEZE_DELIMS)) {
+	  error(EX_SOFTWARE, 0, "%s:%d: INTERNAL ERROR: wordsplit: %s",
+		__FILE__, __LINE__, wordsplit_strerror(&ws));
      }
-     obstack_free(opt_stack, s);
-     free(opt_stack);
-     opt_stack = NULL;
+
+     pp_argc = ws.ws_wordc + 1;
+     if (opt_stack) {
+	  char *s, *p;
+	  
+	  obstack_1grow(opt_stack, 0);
+	  s = obstack_finish(opt_stack);
+	  for (p = s; *p; p += strlen(p) + 1)
+	       pp_argc++;
+	  pp_argv = xcalloc(pp_argc + 1, sizeof(pp_argv[0]));
+	  for (p = s, i = ws.ws_wordc; *p; p += strlen(p) + 1, i++)
+	       pp_argv[i] = p;
+     } else
+	  pp_argv = xcalloc(pp_argc + 1, sizeof(pp_argv[0]));
+
+     free(pp_bin);
+     pp_bin = ws.ws_wordv[0];
+     
+     pp_argv[0] = pp_bin;
+     for (i = 1; i < ws.ws_wordc; i++)
+	  pp_argv[i] = ws.ws_wordv[i];
+     ws.ws_wordc = 0;
+     ws.ws_wordv = NULL;
+     wordsplit_free(&ws);
 }
+
 
 FILE *
 pp_open(const char *name)
 {
+     int p[2];
      FILE *fp;
-     char *s;
-     size_t size;
      
-     if (opt_stack)
-	  pp_finalize();
-     size = strlen(pp_bin) + 1 + strlen(name) + 1;
-     if (pp_opts)
-	  size += strlen(pp_opts);
-     s = xmalloc(size);
-     strcpy(s, pp_bin);
-     if (pp_opts)
-	  strcat(s, pp_opts);
-     strcat(s, " ");
-     strcat(s, name);
-     if (debug)
-	  fprintf(stderr, _("Command line: %s\n"), s);
-     fp = popen(s, "r");
+     pp_finalize();
+     
+     if (pipe(p))
+	  error(EX_FATAL, errno, "pipe");
+     
+     pp_pid = fork();
+     if (pp_pid == -1)
+	  error(EX_FATAL, errno, "fork");
+
+     if (pp_pid == 0) {
+	  close(0);
+	  if (open("/dev/null", O_RDONLY) != 0)
+	       error(EX_FATAL, errno, "open(\"/dev/null\")");
+	  close(1);
+	  if (dup2(p[1], 1) == -1)
+	       error(EX_FATAL, errno, "dup2");
+	  close(p[0]);
+	  pp_argv[pp_argc-1] = (char*) name;
+	  execvp(pp_bin, pp_argv);
+	  error(EX_FATAL, errno, "execvp");
+     }
+
+     close(p[1]);
+     fp = fdopen(p[0], "r");
      if (!fp)
-	  error(0, errno, _("cannot execute `%s'"), s);
-     free(s);
+	  error(EX_FATAL, errno, "fdopen");
+
      return fp;
 }
 
 void
 pp_close(FILE *fp)
 {
-     pclose(fp);
+     fclose(fp);
 }
 
 
