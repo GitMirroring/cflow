@@ -745,6 +745,16 @@ expression()
 	  case MEMBER_OF:
 	       nexttoken();
 	       break;
+	  case WORD:
+	       if (strcmp (tok.token, "for") == 0 ||
+		   strcmp (tok.token, "while") == 0 ||
+		   strcmp (tok.token, "if") == 0 ||
+		   strcmp (tok.token, "switch") == 0) {
+		    /* Consume the opening parenthesis, lest the "maybe
+		       typecase" case above gets triggered. */
+		    if (nexttoken() != '(')
+			 putback ();
+	       }
 	  }
 	  nexttoken();
      }

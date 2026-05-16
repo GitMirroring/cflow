@@ -1,0 +1,34 @@
+# This file is part of GNU cflow testsuite. -*- Autotest -*-
+# Copyright (C) 2026 Sergey Poznyakoff
+#
+# This program is free software; you can redistribute it and/or
+# modify it under the terms of the GNU General Public License as
+# published by the Free Software Foundation; either version 3, or (at
+# your option) any later version.
+#
+# This program is distributed in the hope that it will be useful, but
+# WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+AT_SETUP([C99 loops])
+AT_KEYWORDS([c99 c99loop])
+
+# Check if cflow correctly handles C99 loops (declaring variables within
+# the loop control expressions). Versions up yo 1.8 didn't.
+# Reported by: Nikolaos Tsagkarakis <tsaga.chania@gmail.com>
+# References: <CA+DxgBX5q7k5hF3DeHdi+Sc6ppqDo-M5jC5CLdE2hjrWjmNqCQ@mail.gmail.com>
+
+CFLOW_CHECK([
+int main()
+{
+   for (int i = 0; i < 2; i++) fun(i);
+}
+],
+[main() <int main () at prog:2>:
+    fun()
+])
+AT_CLEANUP

@@ -43,6 +43,7 @@ TESTSUITE_AT = \
  attr.at\
  awrapper.at\
  bartest.at\
+ c99loop.at\
  corner.at\
  decl01.at\
  direct.at\
