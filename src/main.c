@@ -128,7 +128,7 @@ static struct option_type symbol_optype[] = {
      { "wrapper", 1, PARM_WRAPPER },
      { "qualifier", 1, QUALIFIER },
      { "declaration", 1, DECLARATION },
-     { 0 },
+     { NULL },
 };
 
 /* Parse the string STR and store the symbol in the temporary symbol table.
@@ -245,6 +245,7 @@ static struct option_type level_indent_optype[] = {
      { "1", 1, LEVEL_INDENT1 },
      { "end0", 4, LEVEL_END0 },
      { "end1", 4, LEVEL_END1 },
+     { NULL }
 };
 
 static void
